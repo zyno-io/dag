@@ -225,23 +225,3 @@ osv scan:
   before_script: []
   script:
     - /osv-scanner scan source --recursive .
-
-# Temporary probe to verify BuildKit permissions on the project's runners before opening the MR.
-canary-runtime-check:
-  stage: test
-  image:
-    name: moby/buildkit:v0.24.0-rootless
-    entrypoint: ['']
-  variables:
-    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
-  rules:
-    - if: $CI_COMMIT_BRANCH == "dex/gitlab-canary-image"
-  script:
-    - |
-      CONTEXT_DIR=$(mktemp -d)
-      printf 'FROM scratch\nLABEL test=canary\n' > "$CONTEXT_DIR/Dockerfile"
-      buildctl-daemonless.sh build \
-        --frontend dockerfile.v0 \
-        --local context="$CONTEXT_DIR" \
-        --local dockerfile="$CONTEXT_DIR" \
-        --output "type=oci,\"name=example.test/server:canary,example.test/server:sha-${CI_COMMIT_SHA}\",dest=$CONTEXT_DIR/image.tar"
