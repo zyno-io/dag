@@ -108,7 +108,7 @@ visual-regression:
 # GitHub's release.yml builds images from the mirrored tag, so GitLab owns tagging.
 # GitLab's ci.skip push option prevents a pipeline loop without suppressing the GitHub
 # workflows that publish images and charts from the mirrored commit and tag.
-# Bundle the resulting HEAD + tags so canary and mirror use this pipeline's release snapshot.
+# Export the resulting SHA + tag refs so canary and mirror use this pipeline's release snapshot.
 release:
   stage: release
   extends: .node
@@ -137,10 +137,14 @@ release:
         git push origin "v${VERSION}"
       fi
 
-      git bundle create mirror.bundle HEAD --tags
+      RELEASE_SHA=$(git rev-parse HEAD)
+      printf 'RELEASE_SHA=%s\n' "$RELEASE_SHA" > release.env
+      git for-each-ref --format='%(objectname) %(refname)' refs/tags > mirror-tags.txt
   artifacts:
+    reports:
+      dotenv: release.env
     paths:
-      - mirror.bundle
+      - mirror-tags.txt
     expire_in: 30 days
 
 # Build both images that GitHub's release.yml publishes, including any version-sync commit.
@@ -167,9 +171,9 @@ canary:
     - |
       CANARY_SOURCE_DIR=$(mktemp -d)
       git init "$CANARY_SOURCE_DIR"
-      git -C "$CANARY_SOURCE_DIR" fetch "${CI_PROJECT_DIR}/mirror.bundle" HEAD --tags
-      git -C "$CANARY_SOURCE_DIR" checkout --detach FETCH_HEAD
-      CANARY_SHA=$(git -C "$CANARY_SOURCE_DIR" rev-parse HEAD)
+      git -C "$CANARY_SOURCE_DIR" fetch --no-tags \
+        "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "$RELEASE_SHA"
+      git -C "$CANARY_SOURCE_DIR" checkout --detach "$RELEASE_SHA"
 
       for PACKAGE in server cli; do
         IMAGE="${CI_REGISTRY_IMAGE}/${PACKAGE}"
@@ -178,21 +182,19 @@ canary:
           --local context="$CANARY_SOURCE_DIR" \
           --local dockerfile="$CANARY_SOURCE_DIR/packages/$PACKAGE" \
           --opt platform=linux/amd64 \
-          --opt "label:org.opencontainers.image.revision=${CANARY_SHA}" \
-          --output "type=image,\"name=${IMAGE}:canary,${IMAGE}:sha-${CANARY_SHA}\",push=true"
+          --opt "label:org.opencontainers.image.revision=${RELEASE_SHA}" \
+          --output "type=image,\"name=${IMAGE}:canary,${IMAGE}:sha-${RELEASE_SHA}\",push=true"
       done
-  artifacts:
-    paths:
-      - mirror.bundle
-    expire_in: 30 days
 
-# Playing this job approves publishing the canary-tested snapshot to GitHub. Use the bundle
-# rather than re-fetching main, which may have advanced while this job waited for approval.
+# Playing this job approves publishing the canary-tested SHA + tag refs to GitHub, even if
+# main or tags have advanced while this job waited for approval.
 mirror:
   stage: mirror
   needs:
-    - job: canary
+    - job: release
       artifacts: true
+    - job: canary
+      artifacts: false
   variables:
     GIT_STRATEGY: empty
   rules:
@@ -205,7 +207,12 @@ mirror:
     - |
       git init mirror
       cd mirror
-      git fetch "${CI_PROJECT_DIR}/mirror.bundle" HEAD --tags
+      set -- "$RELEASE_SHA"
+      while read -r TAG_SHA TAG_REF; do
+        set -- "$@" "${TAG_SHA}:${TAG_REF}"
+      done < "${CI_PROJECT_DIR}/mirror-tags.txt"
+      git fetch --no-tags \
+        "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "$@"
 
       export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no"
       mkdir -p ~/.ssh
@@ -213,7 +220,7 @@ mirror:
       chmod 600 ~/.ssh/id_ed25519
 
       git remote add github git@github.com:zyno-io/dag.git
-      git push github "FETCH_HEAD:refs/heads/${CI_DEFAULT_BRANCH}" --force
+      git push github "${RELEASE_SHA}:refs/heads/${CI_DEFAULT_BRANCH}" --force
       git push github --tags --force
 
 osv scan:
