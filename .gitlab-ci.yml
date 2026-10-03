@@ -1,6 +1,6 @@
-# Primary CI for DAG. GitLab is the source of truth; a mirror job force-pushes main + tags to
-# GitHub on success, where release.yml (ghcr images + GitHub Release), chart.yml (zyno-io/charts)
-# and the docs workflow (GitHub Pages) react to the mirrored refs.
+# Primary CI for DAG. GitLab is the source of truth; after canary images succeed, manual
+# approval of the mirror job force-pushes main + tags to GitHub, where release.yml (ghcr images
+# + GitHub Release), chart.yml (zyno-io/charts) and the docs workflow react to the mirrored refs.
 #
 # Required CI/CD variables (Settings → CI/CD → Variables):
 #   GITHUB_SSH_KEY_B64   base64 of an SSH private key that is a deploy key with write access to
@@ -21,6 +21,7 @@ stages:
   - test
   - vrt
   - release
+  - canary
   - mirror
 
 .node:
@@ -104,9 +105,10 @@ visual-regression:
   script: pixelci
 
 # On main, when the root version changed, propagate it across packages + the chart and tag it.
-# GitHub's release.yml builds images from the mirrored tag, so GitLab owns tagging. The
-# The GitLab-only ci.skip push option prevents a pipeline loop without suppressing the GitHub
+# GitHub's release.yml builds images from the mirrored tag, so GitLab owns tagging.
+# GitLab's ci.skip push option prevents a pipeline loop without suppressing the GitHub
 # workflows that publish images and charts from the mirrored commit and tag.
+# Export the resulting SHA + tag refs so canary and mirror use this pipeline's release snapshot.
 release:
   stage: release
   extends: .node
@@ -121,36 +123,96 @@ release:
       LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
       if [ "$LATEST_TAG" = "v$VERSION" ]; then
         echo "Version unchanged (latest tag: $LATEST_TAG); nothing to tag."
-        exit 0
+      else
+        sh scripts/sync-version.sh
+
+        git config user.email "ci@zyno.io"
+        git config user.name "CI"
+        git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
+
+        git add -A
+        git commit -m "chore: sync version ${VERSION}" || echo "nothing to commit"
+        git tag "v${VERSION}"
+        git push -o ci.skip origin "HEAD:${CI_DEFAULT_BRANCH}"
+        git push origin "v${VERSION}"
       fi
 
-      sh scripts/sync-version.sh
+      RELEASE_SHA=$(git rev-parse HEAD)
+      printf 'RELEASE_SHA=%s\n' "$RELEASE_SHA" > release.env
+      git for-each-ref --format='%(objectname) %(refname)' refs/tags > mirror-tags.txt
+  artifacts:
+    reports:
+      dotenv: release.env
+    paths:
+      - mirror-tags.txt
+    expire_in: 30 days
 
-      git config user.email "ci@zyno.io"
-      git config user.name "CI"
-      git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
-
-      git add -A
-      git commit -m "chore: sync version ${VERSION}" || echo "nothing to commit"
-      git tag "v${VERSION}"
-      git push -o ci.skip origin "HEAD:${CI_DEFAULT_BRANCH}"
-      git push origin "v${VERSION}"
-
-# Runs on every main pipeline so GitHub's main stays in sync. Re-fetches from GitLab first so it
-# carries any commit + tag the release job just created, then force-pushes both to GitHub.
-mirror:
-  stage: mirror
-  # Full history so the force-push to GitHub carries complete commit + tag ancestry.
+# Build both images that GitHub's release.yml publishes, including any version-sync commit.
+# Rootless BuildKit pushes only to this project's registry using GitLab's job credentials.
+canary:
+  stage: canary
+  needs:
+    - job: release
+      artifacts: true
   variables:
-    GIT_DEPTH: '0'
+    GIT_STRATEGY: empty
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
+  image:
+    name: moby/buildkit:v0.24.0-rootless
+    entrypoint: ['']
+  before_script:
+    - mkdir -p ~/.docker
+    - |
+      REGISTRY_AUTH=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
+      printf '{"auths":{"%s":{"auth":"%s"}}}\n' "$CI_REGISTRY" "$REGISTRY_AUTH" > ~/.docker/config.json
+  script:
+    - |
+      CANARY_SOURCE_DIR=$(mktemp -d)
+      git init "$CANARY_SOURCE_DIR"
+      git -C "$CANARY_SOURCE_DIR" fetch --no-tags \
+        "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "$RELEASE_SHA"
+      git -C "$CANARY_SOURCE_DIR" checkout --detach "$RELEASE_SHA"
+
+      for PACKAGE in server cli; do
+        IMAGE="${CI_REGISTRY_IMAGE}/${PACKAGE}"
+        buildctl-daemonless.sh build \
+          --frontend dockerfile.v0 \
+          --local context="$CANARY_SOURCE_DIR" \
+          --local dockerfile="$CANARY_SOURCE_DIR/packages/$PACKAGE" \
+          --opt platform=linux/amd64 \
+          --opt "label:org.opencontainers.image.revision=${RELEASE_SHA}" \
+          --output "type=image,\"name=${IMAGE}:canary,${IMAGE}:sha-${RELEASE_SHA}\",push=true"
+      done
+
+# Playing this job approves publishing the canary-tested SHA + tag refs to GitHub, even if
+# main or tags have advanced while this job waited for approval.
+mirror:
+  stage: mirror
+  needs:
+    - job: release
+      artifacts: true
+    - job: canary
+      artifacts: false
+  variables:
+    GIT_STRATEGY: empty
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
   image:
     name: alpine/git
     entrypoint: ['']
   script:
     - |
-      git fetch "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "${CI_DEFAULT_BRANCH}" --tags
+      git init mirror
+      cd mirror
+      set -- "$RELEASE_SHA"
+      while read -r TAG_SHA TAG_REF; do
+        set -- "$@" "${TAG_SHA}:${TAG_REF}"
+      done < "${CI_PROJECT_DIR}/mirror-tags.txt"
+      git fetch --no-tags \
+        "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "$@"
 
       export GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no"
       mkdir -p ~/.ssh
@@ -158,7 +220,7 @@ mirror:
       chmod 600 ~/.ssh/id_ed25519
 
       git remote add github git@github.com:zyno-io/dag.git
-      git push github "FETCH_HEAD:${CI_DEFAULT_BRANCH}" --force
+      git push github "${RELEASE_SHA}:refs/heads/${CI_DEFAULT_BRANCH}" --force
       git push github --tags --force
 
 osv scan:
