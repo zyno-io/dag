@@ -1,8 +1,8 @@
 <template>
-    <span class="status-chip" :class="status">
-        <i v-if="isInFlight" class="fa fa-circle-notch fa-spin" />
-        <i v-else-if="status === 'deployed'" class="fa fa-check" />
-        <i v-else-if="status === 'failed'" class="fa fa-xmark" />
+    <span class="status-chip tag" :class="status">
+        <i aria-hidden="true" v-if="isInFlight" class="fa fa-circle-notch fa-spin" />
+        <i aria-hidden="true" v-else-if="status === 'deployed'" class="fa fa-check" />
+        <i aria-hidden="true" v-else-if="status === 'failed'" class="fa fa-xmark" />
         {{ status }}
     </span>
 </template>
@@ -18,26 +18,38 @@ const isInFlight = computed(() => IN_FLIGHT_STATUSES.includes(props.status));
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 .status-chip {
-    @apply inline-flex items-center gap-1.5 text-xs uppercase tracking-wide px-2 py-0.5 rounded-md;
-    @apply bg-neutral-200 text-neutral-900;
+    height: 22px;
+    gap: 5px;
+    padding: 0 7px;
+    border-radius: var(--radius-sm);
+    text-transform: capitalize;
 
     &.deployed {
-        @apply bg-green-200 text-green-900;
+        border-color: var(--success-border);
+        background: var(--success-soft);
+        color: var(--success);
     }
+
     &.failed {
-        @apply bg-red-200 text-red-900;
+        border-color: var(--danger-border);
+        background: var(--danger-soft);
+        color: var(--danger);
     }
+
     &.monitoring,
     &.pushed {
-        @apply bg-blue-200 text-blue-900;
+        border-color: var(--info-border);
+        background: var(--info-soft);
+        color: var(--info);
     }
+
     &.pending,
     &.validating,
     &.pushing {
-        @apply bg-amber-200 text-amber-900;
+        border-color: var(--warning-border);
+        background: var(--warning-soft);
+        color: var(--warning);
     }
 }
 </style>

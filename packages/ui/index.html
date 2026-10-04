@@ -3,14 +3,15 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="light dark" />
         <title>DAG</title>
         <style>
             html {
-                background-color: #fafafa;
+                background-color: #f6f7f9;
             }
 
             html.dark {
-                background-color: #0a0a0a;
+                background-color: #0c0d10;
             }
         </style>
     </head>
@@ -19,8 +20,12 @@
         <script>
             // Applied before paint so a dark-mode reload doesn't flash white.
             (function () {
-                var stored = localStorage.getItem('dag:theme');
-                var isDark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var stored = null;
+                try {
+                    stored = localStorage.getItem('dag:theme');
+                } catch (e) {}
+                var mode = stored === 'light' || stored === 'dark' ? stored : 'system';
+                var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
                 if (isDark) document.documentElement.classList.add('dark');
             })();
         </script>

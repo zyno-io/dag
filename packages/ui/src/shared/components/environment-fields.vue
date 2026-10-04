@@ -3,12 +3,12 @@
         <div class="row">
             <label>
                 Environment name
-                <input v-model="model.name" type="text" required placeholder="production" />
+                <input class="input" v-model="model.name" type="text" required placeholder="production" />
             </label>
 
             <label>
                 App branch
-                <input v-model="model.branch" type="text" required placeholder="main" />
+                <input class="input" v-model="model.branch" type="text" required placeholder="main" />
                 <span class="hint">The branch whose CI pipeline deploys this environment.</span>
             </label>
         </div>
@@ -31,12 +31,18 @@
         <div class="row">
             <label>
                 Chart path in IaC repo
-                <input v-model="model.iacPath" type="text" required placeholder="charts/my-service" />
+                <input class="input" v-model="model.iacPath" type="text" required placeholder="charts/my-service" />
             </label>
 
             <label>
                 IaC branch
-                <input :value="model.iacBranch ?? ''" type="text" placeholder="(default branch)" @input="setNullable('iacBranch', $event)" />
+                <input
+                    class="input"
+                    :value="model.iacBranch ?? ''"
+                    type="text"
+                    placeholder="(default branch)"
+                    @input="setNullable('iacBranch', $event)"
+                />
             </label>
         </div>
 
@@ -45,13 +51,13 @@
                 <label>Deployment targets</label>
                 <span class="hint">Every target is monitored independently; the deployment succeeds only when all of them succeed.</span>
             </div>
-            <button type="button" @click="addTarget">Add target</button>
+            <button class="btn" type="button" @click="addTarget">Add target</button>
         </div>
 
         <div v-for="(target, index) in model.targets" :key="index" class="target">
             <div class="target-header">
                 <strong>Target {{ index + 1 }}</strong>
-                <button v-if="model.targets.length > 1" type="button" class="danger" @click="removeTarget(index)">Remove</button>
+                <button class="btn danger" v-if="model.targets.length > 1" type="button" @click="removeTarget(index)">Remove</button>
             </div>
 
             <label>
@@ -84,6 +90,7 @@
                 <label>
                     Helm release name
                     <input
+                        class="input"
                         :value="target.helmName ?? ''"
                         type="text"
                         placeholder="my-service"
@@ -94,6 +101,7 @@
                 <label>
                     Namespace
                     <input
+                        class="input"
                         :value="target.helmNamespace ?? ''"
                         type="text"
                         placeholder="default"
@@ -104,6 +112,7 @@
             <label>
                 Rollout timeout (seconds)
                 <input
+                    class="input"
                     :value="target.monitorTimeoutSecs ?? ''"
                     type="number"
                     min="1"
@@ -170,34 +179,53 @@ function setTargetTimeout(index: number, event: Event) {
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 .environment-fields {
-    @apply flex flex-col gap-3;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
 .row {
-    @apply flex gap-3;
+    display: flex;
+    gap: 12px;
 
     > label {
-        @apply flex-1 min-w-0;
+        flex: 1;
+        min-width: 0;
     }
 }
 
 .targets-header,
 .target-header {
-    @apply flex items-start justify-between gap-3;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
 }
 
 .targets-header {
-    @apply mt-1;
+    margin-top: 4px;
 }
 
 .target {
-    @apply flex flex-col gap-3 p-3 border border-neutral-500/25 rounded-lg;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-2);
 }
 
 .hint {
-    @apply text-xs text-neutral-500;
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+@media (max-width: 480px) {
+    .row {
+        flex-direction: column;
+    }
 }
 </style>

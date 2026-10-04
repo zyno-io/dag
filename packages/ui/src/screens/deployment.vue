@@ -3,7 +3,7 @@
         <LoaderModal v-if="isLoading" />
 
         <template v-else-if="deployment">
-            <div class="header">
+            <div class="header page-header">
                 <div>
                     <div class="breadcrumb">
                         <RouterLink :to="{ name: 'app', params: { appId: deployment.appId } }">{{ deployment.appName }}</RouterLink>
@@ -15,12 +15,12 @@
                 <StatusChip :status="status" />
             </div>
 
-            <div v-if="isLive" class="live-banner">
+            <div v-if="isLive" class="live-banner notice info">
                 <i class="fa fa-tower-broadcast" />
                 Live — this deployment is still running.
             </div>
 
-            <dl class="facts">
+            <dl class="facts card">
                 <div>
                     <dt>Branch</dt>
                     <dd>{{ deployment.branch }}</dd>
@@ -52,7 +52,7 @@
             <section>
                 <h2>Cluster targets</h2>
                 <div v-if="deployment.targets.length" class="targets">
-                    <div v-for="target in deployment.targets" :key="target.id" class="target">
+                    <div v-for="target in deployment.targets" :key="target.id" class="target card">
                         <div>
                             <strong>{{ target.clusterName }}</strong>
                             <span
@@ -71,7 +71,7 @@
 
             <section>
                 <h2>Progress</h2>
-                <ol class="timeline">
+                <ol class="timeline card">
                     <li v-for="(entry, i) in timeline" :key="i" :class="entry.status">
                         <span class="dot" />
                         <div class="entry">
@@ -205,107 +205,170 @@ onUnmounted(close);
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 #deployment {
-    @apply flex flex-col gap-6;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
 }
 
-.header {
-    @apply flex items-start justify-between;
-
-    .breadcrumb {
-        @apply flex items-center gap-2 text-xs text-neutral-500 mb-1;
-    }
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    color: var(--text-3);
+    font-size: 12px;
 }
 
 .live-banner {
-    @apply flex items-center gap-2 px-4 py-2 rounded-lg text-sm bg-blue-100 text-blue-900;
-}
-
-html.dark .live-banner {
-    @apply bg-blue-950 text-blue-200;
+    align-items: center;
+    color: var(--info);
 }
 
 .facts {
-    @apply grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-5;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px 24px;
+    padding: 16px 18px;
 
     dt {
-        @apply text-xs uppercase tracking-wide text-neutral-500;
+        color: var(--text-3);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
     }
 
     dd {
-        @apply text-sm mt-0.5;
+        margin-top: 4px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
     }
 }
 
-section {
-    @apply flex flex-col gap-3;
-}
-
+section,
 .targets {
-    @apply flex flex-col gap-2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .target {
-    @apply flex items-start justify-between gap-4 p-3 border border-neutral-500/25 rounded-lg text-sm;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    font-size: 13px;
 
     > div:first-child {
-        @apply flex flex-col gap-0.5;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
 
         span {
-            @apply text-xs text-neutral-500;
+            color: var(--text-3);
+            font-size: 12px;
         }
     }
 }
 
 .target-status {
-    @apply flex flex-col items-end gap-1 text-right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    text-align: right;
 
     span {
-        @apply text-xs text-neutral-500 max-w-md;
+        max-width: 440px;
+        color: var(--text-3);
+        font-size: 12px;
+        overflow-wrap: anywhere;
     }
 }
 
 .empty-targets {
-    @apply text-sm text-neutral-500;
+    color: var(--text-3);
+    font-size: 13px;
 }
 
 .timeline {
-    @apply flex flex-col gap-0 list-none p-0 m-0;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 16px 18px;
+    list-style: none;
 
     li {
-        @apply relative flex gap-3 pl-1 pb-4 last:pb-0;
+        position: relative;
+        display: flex;
+        gap: 12px;
+        padding: 0 0 18px 4px;
 
-        /* Connecting line between dots, stopping at the last entry. */
+        &:last-child {
+            padding-bottom: 0;
+        }
+
         &:not(:last-child)::before {
             content: '';
-            @apply absolute left-[7px] top-3 bottom-0 w-px bg-neutral-500/30;
+            position: absolute;
+            left: 8px;
+            top: 12px;
+            bottom: 0;
+            width: 1px;
+            background: var(--border-strong);
         }
 
         .dot {
-            @apply mt-1.5 h-[9px] w-[9px] shrink-0 rounded-full bg-neutral-400 z-10;
+            z-index: 1;
+            flex-shrink: 0;
+            width: 9px;
+            height: 9px;
+            margin-top: 5px;
+            border-radius: 50%;
+            background: var(--neutral);
         }
 
         &.deployed .dot {
-            @apply bg-green-500;
+            background: var(--success);
         }
 
         &.failed .dot {
-            @apply bg-red-500;
+            background: var(--danger);
+        }
+
+        &.monitoring .dot,
+        &.pushed .dot {
+            background: var(--info);
         }
     }
 
     .entry {
-        @apply flex flex-col gap-0.5 -mt-0.5;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
     }
 
     .entry-status {
-        @apply text-xs uppercase tracking-wide text-neutral-500;
+        color: var(--text-3);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
     }
 
     .entry-message {
-        @apply text-sm;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 900px) {
+    .facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 </style>

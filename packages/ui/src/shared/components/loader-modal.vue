@@ -1,16 +1,19 @@
 <template>
-    <div class="loader">
-        <i class="fa fa-spinner fa-spin" />
+    <div class="loader" role="status" aria-label="Loading">
+        <i class="fa fa-circle-notch fa-spin" aria-hidden="true" />
     </div>
 </template>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 .loader {
-    @apply flex items-center justify-center py-12 text-neutral-500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 0;
+    color: var(--text-3);
+
     i {
-        @apply text-2xl;
+        font-size: 24px;
     }
 }
 </style>

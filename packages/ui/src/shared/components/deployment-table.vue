@@ -1,22 +1,28 @@
 <template>
-    <div class="deployment-table">
-        <div v-if="!deployments.length" class="empty">{{ emptyText }}</div>
+    <div class="deployment-table table-card">
+        <div v-if="!deployments.length" class="empty empty-state">{{ emptyText }}</div>
 
-        <table v-else>
+        <table v-else class="data-table" aria-label="Deployments">
             <thead>
                 <tr>
-                    <th>Status</th>
-                    <th v-if="showApp">App</th>
-                    <th>Environment</th>
-                    <th>Version</th>
-                    <th>Started</th>
-                    <th>Duration</th>
-                    <th />
+                    <th scope="col">Status</th>
+                    <th scope="col" v-if="showApp">App</th>
+                    <th scope="col">Environment</th>
+                    <th scope="col">Version</th>
+                    <th scope="col">Started</th>
+                    <th scope="col">Duration</th>
+                    <th scope="col"><span class="sr-only">Details</span></th>
                 </tr>
             </thead>
             <tbody>
                 <tr v-for="deployment in deployments" :key="deployment.id" @click="open(deployment)">
-                    <td><StatusChip :status="deployment.status" /></td>
+                    <td>
+                        <RouterLink
+                            :to="{ name: 'deployment', params: { deploymentId: deployment.id } }"
+                            :aria-label="`Open deployment ${deployment.version} for ${deployment.environmentName}`"
+                            ><StatusChip :status="deployment.status"
+                        /></RouterLink>
+                    </td>
                     <td v-if="showApp">{{ deployment.appName }}</td>
                     <td>
                         {{ deployment.environmentName }}
@@ -71,38 +77,33 @@ function formatDuration(deployment: IDeploymentResponse): string {
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 .empty {
-    @apply py-8 text-center text-sm text-neutral-500 border border-neutral-500/25 rounded-lg;
+    font-size: 13px;
 }
 
 table {
-    @apply w-full text-sm border-collapse;
-
-    th,
-    td {
-        @apply text-left px-3 py-2 border-b border-neutral-500/25;
-    }
-
-    th {
-        @apply text-xs uppercase tracking-wide text-neutral-500 font-medium;
-    }
-
     tbody tr {
-        @apply cursor-pointer hover:bg-neutral-100;
+        cursor: pointer;
+    }
+
+    a {
+        text-decoration: none;
+    }
+
+    td {
+        white-space: nowrap;
     }
 
     .branch {
-        @apply ml-1.5 text-xs text-neutral-500;
+        margin-left: 6px;
+        color: var(--text-3);
+        font-size: 12px;
     }
 
     .chevron {
-        @apply text-neutral-400 text-xs w-6;
+        width: 24px;
+        color: var(--text-3);
+        font-size: 11px;
     }
-}
-
-html.dark table tbody tr:hover {
-    @apply bg-neutral-800;
 }
 </style>

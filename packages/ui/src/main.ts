@@ -3,6 +3,8 @@ import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import '@zyno-io/vue-foundation/dist/vue-foundation.css';
+import './shared/styles/base.scss';
+import './composables/useTheme';
 import './openapi-client';
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';

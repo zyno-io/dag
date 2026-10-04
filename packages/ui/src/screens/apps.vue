@@ -1,8 +1,8 @@
 <template>
     <div id="apps">
-        <div class="header">
+        <div class="header page-header">
             <h1>Apps</h1>
-            <button v-if="canCreate" class="primary" @click="openCreate">Add app</button>
+            <button v-if="canCreate" class="btn primary" @click="openCreate">Add app</button>
         </div>
 
         <LoaderModal v-if="isLoading" />
@@ -10,31 +10,33 @@
         <template v-else>
             <div v-if="apps.length" class="search-bar">
                 <i class="fa fa-magnifying-glass" />
-                <input v-model="search" type="search" aria-label="Search apps" placeholder="Search apps..." />
+                <input class="input" v-model="search" type="search" aria-label="Search apps" placeholder="Search apps..." />
             </div>
 
             <div class="app-list">
-                <div v-if="!apps.length" class="empty">
+                <div v-if="!apps.length" class="empty empty-state">
                     <i class="fa fa-cubes" />
                     <h2>No apps yet</h2>
                     <p v-if="canCreate">Add an app to start deploying it from CI.</p>
                     <p v-else>You'll see apps whose source or IaC repositories you can access in GitLab.</p>
                 </div>
-                <div v-else-if="!visibleApps.length" class="empty">
+                <div v-else-if="!visibleApps.length" class="empty empty-state">
                     <i class="fa fa-magnifying-glass" />
                     <h2>No matching apps</h2>
                 </div>
 
-                <div v-for="app in visibleApps" :key="app.id" class="app" @click="$router.push({ name: 'app', params: { appId: app.id } })">
+                <RouterLink v-for="app in visibleApps" :key="app.id" class="app" :to="{ name: 'app', params: { appId: app.id } }">
                     <div class="app-main">
                         <div class="app-name">{{ app.name }}</div>
                         <div class="app-repo">{{ app.repoUrl }}</div>
                     </div>
                     <div class="app-meta">
                         <span class="env-count">{{ app.environmentCount }} {{ app.environmentCount === 1 ? 'environment' : 'environments' }}</span>
-                        <span v-if="!app.canManage" class="read-only" title="Deployment configuration requires IaC maintainer access">read-only</span>
+                        <span v-if="!app.canManage" class="read-only tag" title="Deployment configuration requires IaC maintainer access"
+                            >read-only</span
+                        >
                     </div>
-                </div>
+                </RouterLink>
             </div>
         </template>
 
@@ -45,12 +47,12 @@
                 <form @submit.prevent="submitCreate">
                     <label>
                         App name
-                        <input v-model="form.name" type="text" required placeholder="my-service" />
+                        <input class="input" v-model="form.name" type="text" required placeholder="my-service" />
                     </label>
 
                     <label>
                         Repository URL
-                        <input v-model="form.repoUrl" type="url" required placeholder="https://gitlab.example.com/org/my-service" />
+                        <input class="input" v-model="form.repoUrl" type="url" required placeholder="https://gitlab.example.com/org/my-service" />
                     </label>
 
                     <p class="section-note">An app needs an environment before it can deploy. Its IaC repository controls who may configure it.</p>
@@ -58,8 +60,8 @@
                     <EnvironmentFields v-model="form.environment" :iacs="manageableIacs" :clusters="clusters" />
 
                     <div class="actions">
-                        <button type="button" @click="showCreate = false">Cancel</button>
-                        <button type="submit" class="primary" :disabled="isSubmitting">
+                        <button class="btn" type="button" @click="showCreate = false">Cancel</button>
+                        <button type="submit" class="btn primary" :disabled="isSubmitting">
                             {{ isSubmitting ? 'Creating...' : 'Create app' }}
                         </button>
                     </div>
@@ -158,85 +160,88 @@ onMounted(load);
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 #apps {
-    @apply flex flex-col gap-4;
-}
-
-.header {
-    @apply flex items-center justify-between;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .search-bar {
-    @apply flex items-center gap-3 px-4 py-2.5 bg-neutral-500/10 border border-neutral-500/25 rounded-md text-neutral-400 focus-within:border-neutral-500/50 transition-colors;
+    position: relative;
+    max-width: 380px;
 
-    i {
-        @apply text-sm;
+    > i {
+        position: absolute;
+        top: 10px;
+        left: 11px;
+        color: var(--text-3);
+        font-size: 12px;
     }
 
     input {
-        @apply flex-1 bg-transparent border-0 p-0 outline-none text-base text-neutral-900 placeholder:text-neutral-500;
+        padding-left: 32px;
     }
-}
-
-html.dark .search-bar input {
-    @apply text-neutral-100;
 }
 
 .app-list {
-    @apply flex flex-col gap-2;
-}
-
-.empty {
-    @apply flex flex-col items-center gap-2 py-12 text-neutral-500 text-center;
-
-    i {
-        @apply text-3xl;
-    }
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
 }
 
 .app {
-    @apply flex justify-between items-center p-4 border border-neutral-500/25 rounded-lg cursor-pointer hover:bg-neutral-100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition:
+        background-color 0.12s,
+        border-color 0.12s;
 
-    .app-name {
-        @apply font-semibold;
-    }
-
-    .app-repo {
-        @apply text-xs text-neutral-500;
-    }
-
-    .app-meta {
-        @apply flex items-center gap-3 text-xs text-neutral-500;
-    }
-
-    .read-only {
-        @apply uppercase tracking-wide px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-700;
+    &:hover {
+        text-decoration: none;
+        background: var(--surface-hover);
+        border-color: var(--border-strong);
     }
 }
 
-html.dark .app:hover {
-    @apply bg-neutral-800;
+.app-main {
+    min-width: 0;
 }
 
-html.dark .app .read-only {
-    @apply bg-neutral-700 text-neutral-200;
+.app-name {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
 }
 
-.create-form {
-    @apply flex flex-col gap-3 w-[520px];
+.app-repo {
+    margin-top: 3px;
+    color: var(--text-3);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
 
-    form {
-        @apply flex flex-col gap-3 mt-2;
-    }
+.app-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-3);
+    font-size: 12px;
+    white-space: nowrap;
+}
 
-    .section-note {
-        @apply text-xs text-neutral-500 border-t border-neutral-500/20 pt-3;
-    }
-
-    .actions {
-        @apply flex justify-end gap-2 mt-2;
+@media (max-width: 640px) {
+    .app {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
     }
 }
 </style>
