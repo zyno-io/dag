@@ -3,33 +3,33 @@
         <LoaderModal v-if="isLoading" />
 
         <template v-else-if="app">
-            <div class="header">
+            <div class="header page-header">
                 <div>
                     <h1>{{ app.name }}</h1>
                     <a :href="app.repoUrl" target="_blank" rel="noopener" class="repo">{{ app.repoUrl }}</a>
                 </div>
                 <div class="header-actions">
-                    <button v-if="app.canManage" @click="openEditApp">Edit</button>
-                    <button v-if="app.canManage" class="danger" @click="destroyApp">Delete</button>
+                    <button class="btn" v-if="app.canManage" @click="openEditApp">Edit</button>
+                    <button v-if="app.canManage" class="btn danger" @click="destroyApp">Delete</button>
                 </div>
             </div>
 
             <section>
                 <div class="section-header">
                     <h2>Environments</h2>
-                    <button v-if="canAddEnvironment" @click="openCreateEnvironment">Add environment</button>
+                    <button class="btn" v-if="canAddEnvironment" @click="openCreateEnvironment">Add environment</button>
                 </div>
 
                 <div class="environments">
-                    <div v-for="env in app.environments" :key="env.id" class="environment">
+                    <div v-for="env in app.environments" :key="env.id" class="environment card">
                         <div class="env-header">
                             <div>
                                 <span class="env-name">{{ env.name }}</span>
                                 <span class="env-branch">{{ env.branch }}</span>
                             </div>
                             <div v-if="env.canManage" class="env-actions">
-                                <button @click="openEditEnvironment(env)">Edit</button>
-                                <button class="danger" :disabled="app.environments.length <= 1" @click="destroyEnvironment(env)">Delete</button>
+                                <button class="btn" @click="openEditEnvironment(env)">Edit</button>
+                                <button class="btn danger" :disabled="app.environments.length <= 1" @click="destroyEnvironment(env)">Delete</button>
                             </div>
                         </div>
 
@@ -80,15 +80,15 @@
                 <form @submit.prevent="submitApp">
                     <label>
                         App name
-                        <input v-model="appForm.name" type="text" required />
+                        <input class="input" v-model="appForm.name" type="text" required />
                     </label>
                     <label>
                         Repository URL
-                        <input v-model="appForm.repoUrl" type="url" required />
+                        <input class="input" v-model="appForm.repoUrl" type="url" required />
                     </label>
                     <div class="actions">
-                        <button type="button" @click="showAppForm = false">Cancel</button>
-                        <button type="submit" class="primary" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save' }}</button>
+                        <button class="btn" type="button" @click="showAppForm = false">Cancel</button>
+                        <button type="submit" class="btn primary" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save' }}</button>
                     </div>
                 </form>
             </div>
@@ -100,8 +100,8 @@
                 <form @submit.prevent="submitEnvironment">
                     <EnvironmentFields v-model="environmentForm" :iacs="manageableIacs" :clusters="clusters" />
                     <div class="actions">
-                        <button type="button" @click="showEnvironmentForm = false">Cancel</button>
-                        <button type="submit" class="primary" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save' }}</button>
+                        <button class="btn" type="button" @click="showEnvironmentForm = false">Cancel</button>
+                        <button type="submit" class="btn primary" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save' }}</button>
                     </div>
                 </form>
             </div>
@@ -270,89 +270,117 @@ onMounted(load);
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 #app-detail {
-    @apply flex flex-col gap-8;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
 }
 
 .header {
-    @apply flex items-start justify-between;
-
     .repo {
-        @apply text-xs text-neutral-500;
+        color: var(--text-3);
+        font-size: 12px;
+        overflow-wrap: anywhere;
     }
 
     .header-actions {
-        @apply flex gap-2;
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
     }
 }
 
-section {
-    @apply flex flex-col gap-3;
+section,
+.environments {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
 
 .section-header {
-    @apply flex items-center justify-between;
-}
-
-.environments {
-    @apply flex flex-col gap-3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
 .environment {
-    @apply border border-neutral-500/25 rounded-lg p-4 flex flex-col gap-3;
+    padding: 16px 18px;
 
     .env-header {
-        @apply flex items-center justify-between;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border);
     }
 
     .env-name {
-        @apply font-semibold;
+        font-weight: 600;
     }
 
     .env-branch {
-        @apply ml-2 text-xs text-neutral-500;
+        margin-left: 8px;
+        color: var(--text-3);
+        font-family: var(--font-mono);
+        font-size: 12px;
     }
 
     .env-actions {
-        @apply flex gap-2;
+        display: flex;
+        gap: 8px;
     }
 
     .env-fields {
-        @apply grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px 24px;
+        margin-top: 14px;
+        font-size: 13px;
 
         dt {
-            @apply text-xs uppercase tracking-wide text-neutral-500;
+            margin-bottom: 4px;
+            color: var(--text-3);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+        }
+
+        dd {
+            overflow-wrap: anywhere;
         }
 
         .targets {
-            @apply col-span-2 md:col-span-3;
+            grid-column: 1 / -1;
 
             ul {
-                @apply flex flex-col gap-1 mt-1 list-none p-0;
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                margin: 0;
+                padding: 0;
+                list-style: none;
             }
 
             li {
-                @apply flex gap-2 text-sm;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px 8px;
 
                 span {
-                    @apply text-neutral-500;
+                    color: var(--text-2);
                 }
             }
         }
     }
 }
 
-.form-modal {
-    @apply flex flex-col gap-3 w-[520px];
-
-    form {
-        @apply flex flex-col gap-3 mt-2;
-    }
-
-    .actions {
-        @apply flex justify-end gap-2 mt-2;
+@media (max-width: 640px) {
+    .environment .env-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 </style>

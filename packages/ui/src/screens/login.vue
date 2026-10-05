@@ -1,15 +1,18 @@
 <template>
-    <div id="login">
-        <div class="card">
-            <h1>DAG</h1>
+    <div id="login" class="login">
+        <div class="backdrop" aria-hidden="true" />
+        <div class="corner"><ThemeMenu /></div>
+        <main class="login-card card" aria-labelledby="login-title">
+            <div class="mark" aria-hidden="true"><i class="fa-solid fa-diagram-project" /></div>
+            <h1 id="login-title">DAG</h1>
             <p class="tagline">GitOps deployments</p>
 
-            <div v-if="isExchanging" class="status">
+            <div v-if="isExchanging" class="status notice info" role="status">
                 <i class="fa fa-spinner fa-spin" />
                 Signing you in...
             </div>
 
-            <div v-else-if="!isConfigured" class="status error">
+            <div v-else-if="!isConfigured" class="status error notice warning" role="status">
                 <i class="fa fa-triangle-exclamation" />
                 <div>
                     <p>GitLab sign-in is not configured on this server.</p>
@@ -17,7 +20,7 @@
                 </div>
             </div>
 
-            <button v-else class="primary gitlab" :disabled="isRedirecting" @click="signIn">
+            <button v-else class="btn primary lg gitlab" :disabled="isRedirecting" @click="signIn">
                 <i class="fa-brands fa-gitlab" />
                 {{ isRedirecting ? 'Redirecting...' : 'Sign in with GitLab' }}
             </button>
@@ -25,7 +28,8 @@
             <p class="note">
                 App visibility follows your source repository access. Deployment configuration remains controlled by IaC repository permissions.
             </p>
-        </div>
+        </main>
+        <footer class="login-footer">GitOps deployments with DAG</footer>
     </div>
 </template>
 
@@ -37,6 +41,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 import { LOCAL_STORAGE_AUTH_KEY } from '@/openapi-client';
 import { SessionApi } from '@/openapi-client-generated';
+import ThemeMenu from '@/shared/components/theme-menu.vue';
 import { useStore } from '@/store';
 
 const route = useRoute();
@@ -102,37 +107,105 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
-#login {
-    @apply flex-1 flex items-center justify-center p-6;
+.login {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    padding: 48px 16px 24px;
+    overflow: hidden;
 }
 
-.card {
-    @apply flex flex-col items-center gap-3 p-8 w-[420px] border border-neutral-500/25 rounded-xl;
+.backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 50% -10%, var(--accent-soft), transparent 55%),
+        linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 32px 32px,
+        linear-gradient(90deg, var(--border) 1px, transparent 1px) 0 0 / 32px 32px;
+    mask-image: radial-gradient(ellipse at 50% 35%, #000 20%, transparent 70%);
+    opacity: 0.7;
+}
+
+.corner {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+
+    :deep(.icon-trigger) {
+        justify-content: center;
+        width: 32px;
+        padding: 0;
+    }
+}
+
+.login-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    width: 100%;
+    max-width: 400px;
+    padding: 32px 30px 28px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+}
+
+.mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 2px;
+    border-radius: 12px;
+    background: var(--text);
+    color: var(--bg);
+    font-size: 19px;
+}
+
+h1 {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+}
+
+.notice {
+    text-align: left;
+}
+
+.login-footer {
+    color: var(--text-3);
+    font-size: 12px;
 }
 
 .tagline {
-    @apply text-sm text-neutral-500 -mt-2;
+    margin-top: -8px;
+    color: var(--text-2);
+    font-size: 13.5px;
 }
 
 .gitlab {
-    @apply w-full flex items-center justify-center gap-2 py-2 mt-3;
+    width: 100%;
+    margin-top: 6px;
 }
 
 .status {
-    @apply flex items-center gap-3 mt-3 text-sm text-neutral-500;
-
-    &.error {
-        @apply items-start text-red-600 text-left;
-    }
+    text-align: left;
 
     .hint {
-        @apply mt-1 text-neutral-500;
+        margin-top: 4px;
+        color: var(--text-3);
+        font-size: 12px;
     }
 }
 
 .note {
-    @apply mt-2 text-xs text-neutral-500 text-center;
+    color: var(--text-3);
+    font-size: 12px;
 }
 </style>

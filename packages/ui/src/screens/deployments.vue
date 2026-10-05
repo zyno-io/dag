@@ -101,7 +101,8 @@ async function onAppChange() {
 
     if (filters.appId) {
         try {
-            environments.value = await dataFromAsync(AppsApi.getAppsShow({ path: { id: filters.appId } })).then(app => app.environments);
+            const app = await dataFromAsync(AppsApi.getAppsShow({ path: { id: filters.appId } }));
+            environments.value = app.environments;
         } catch (err) {
             handleErrorAndAlert(err);
         }
@@ -121,17 +122,31 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 #deployments {
-    @apply flex flex-col gap-4;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .filters {
-    @apply flex gap-3;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
 
     > label {
-        @apply w-52;
+        flex: 1 1 180px;
+        max-width: 280px;
+    }
+}
+
+@media (max-width: 640px) {
+    .filters > label {
+        max-width: none;
     }
 }
 </style>

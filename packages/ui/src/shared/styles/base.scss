@@ -1,149 +1,861 @@
-@reference "tailwindcss";
+// Adapted from signal24/internal/ci-dashboard (_dev, 0e12e9a).
+// Design tokens and app-owned primitives. Vue Foundation ships behaviour, not widgets, so tables,
+// checkboxes, chips, menus and buttons are styled here.
+
+:root {
+    --font-sans: 'Inter var', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f3f4f6;
+    --surface-3: #eceef2;
+    --surface-hover: #f7f8fa;
+    --border: #e3e5ea;
+    --border-strong: #cfd3db;
+    --text: #15171c;
+    --text-2: #4f5562;
+    --text-3: #646a78;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-text: #ffffff;
+    --accent-soft: rgba(79, 70, 229, 0.1);
+    --focus: #6366f1;
+    --link: #3d37c9;
+
+    --danger: #c4320a;
+    --danger-strong: #b42318;
+    --danger-soft: #fef1ee;
+    --danger-border: #fbd0c5;
+    --warning: #a15c07;
+    --warning-soft: #fef6e7;
+    --warning-border: #f8dfaa;
+    --success: #067647;
+    --success-soft: #ecfaf3;
+    --success-border: #b7e9d0;
+    --info: #1e5bd6;
+    --info-soft: #eef4ff;
+    --info-border: #c7d7fe;
+    --release: #6927da;
+    --release-soft: #f5f1ff;
+    --release-border: #ddd1fb;
+    --neutral: #545b69;
+    --neutral-soft: #f1f2f5;
+    --neutral-border: #dcdfe5;
+
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-md: 0 4px 12px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+    --shadow-lg: 0 24px 48px -12px rgba(16, 24, 40, 0.18);
+
+    --radius-sm: 5px;
+    --radius: 8px;
+    --radius-lg: 12px;
+
+    --header-h: 46px;
+
+    color-scheme: light;
+}
+
+html.dark {
+    --bg: #0c0d10;
+    --surface: #131418;
+    --surface-2: #191b20;
+    --surface-3: #20232a;
+    --surface-hover: #171920;
+    --border: #24272e;
+    --border-strong: #333741;
+    --text: #ececf0;
+    --text-2: #aeb2bd;
+    --text-3: #8b909c;
+    --accent: #7c74ff;
+    --accent-hover: #918aff;
+    --accent-text: #0c0d10;
+    --accent-soft: rgba(124, 116, 255, 0.14);
+    --focus: #8b85ff;
+    --link: #a7a2ff;
+
+    --danger: #ff8a73;
+    --danger-strong: #ff9c88;
+    --danger-soft: rgba(240, 68, 56, 0.12);
+    --danger-border: rgba(240, 68, 56, 0.32);
+    --warning: #f8c55c;
+    --warning-soft: rgba(247, 144, 9, 0.12);
+    --warning-border: rgba(247, 144, 9, 0.3);
+    --success: #5ad49a;
+    --success-soft: rgba(23, 178, 106, 0.12);
+    --success-border: rgba(23, 178, 106, 0.3);
+    --info: #8db4ff;
+    --info-soft: rgba(46, 144, 250, 0.12);
+    --info-border: rgba(46, 144, 250, 0.3);
+    --release: #c2a8ff;
+    --release-soft: rgba(122, 90, 248, 0.15);
+    --release-border: rgba(122, 90, 248, 0.36);
+    --neutral: #b3b8c3;
+    --neutral-soft: rgba(148, 155, 170, 0.1);
+    --neutral-border: rgba(148, 155, 170, 0.24);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 6px 16px -4px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, 0.7);
+
+    color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
 
 html,
 body {
-    @apply h-full m-0 antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
-    color: #111827;
+    margin: 0;
+    padding: 0;
 }
 
-html.dark,
-html.dark body {
-    color: #e5e7eb;
-    background-color: #0a0a0a;
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 body {
-    @apply flex flex-col;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    font-feature-settings:
+        'cv11' 1,
+        'ss01' 1,
+        'tnum' 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
 }
 
-/* Bare elements are styled here so screens can write plain HTML and stay component-free. */
-button {
-    @apply px-3 py-1.5 rounded-md border border-neutral-500/30 cursor-pointer text-sm bg-transparent transition-colors hover:bg-neutral-500/10;
+#app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
 }
 
-button.primary {
-    @apply bg-blue-600 text-white border-blue-600 hover:bg-blue-500;
-}
-
-button.danger {
-    @apply text-red-600 border-red-600/40 hover:bg-red-600/10;
-}
-
-button:disabled {
-    @apply opacity-50 cursor-not-allowed hover:bg-transparent;
-}
-
-button.primary:disabled {
-    @apply hover:bg-blue-600;
-}
-
-input:not([type='checkbox']):not([type='radio']),
-select,
-textarea {
-    @apply px-2.5 py-1.5 rounded-md border border-neutral-500/30 bg-transparent text-sm w-full transition-colors;
-}
-
-input:not([type='checkbox']):not([type='radio']):focus,
-select:focus,
-textarea:focus {
-    @apply outline-none border-blue-500 ring-2 ring-blue-500/20;
-}
-
-.vf-smart-select {
-    @apply w-full;
-}
-
-.vf-smart-select-options {
-    @apply bg-white border-neutral-500/30 rounded-md shadow-lg py-1;
-
-    .option,
-    .no-results {
-        @apply px-2.5 py-1.5 text-sm;
-    }
-
-    .option.highlighted {
-        @apply bg-neutral-100;
-    }
-}
-
-html.dark .vf-smart-select::after {
-    border-color: #a3a3a3 transparent transparent transparent;
-}
-
-html.dark .vf-smart-select.open::after {
-    border-color: transparent transparent #a3a3a3 transparent;
-}
-
-html.dark .vf-smart-select input.nullable::placeholder {
-    @apply text-neutral-100;
-}
-
-html.dark .vf-smart-select-options {
-    @apply bg-neutral-900 border-neutral-700;
-
-    .option.highlighted {
-        @apply bg-neutral-800;
-    }
-}
-
-input[type='checkbox'],
-input[type='radio'] {
-    @apply h-4 w-4 cursor-pointer accent-blue-600;
-}
-
-label {
-    @apply flex flex-col gap-1 text-sm;
-}
-
-h1 {
-    @apply text-2xl font-semibold tracking-tight;
-}
-
-h2 {
-    @apply text-xl font-semibold tracking-tight;
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
 }
 
 a {
-    @apply text-blue-600 hover:underline cursor-pointer;
-}
+    color: var(--link);
+    text-decoration: none;
 
-html.dark a {
-    @apply text-blue-400;
+    &:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
 }
 
 code,
 .mono {
-    @apply font-mono text-xs;
+    font-family: var(--font-mono);
+    font-size: 0.92em;
 }
 
-/* vue-foundation ships only minimal modal chrome, so without these the buttons land flush
-   against the modal edges and the destructive variant only sets `color: red` — which would
-   give red text on our blue primary button. */
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.muted {
+    color: var(--text-3);
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+// Buttons
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition:
+        background-color 0.12s,
+        border-color 0.12s,
+        color 0.12s;
+
+    &:hover:not(:disabled) {
+        background: var(--surface-2);
+        text-decoration: none;
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    i {
+        font-size: 12px;
+    }
+
+    &.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+
+        &:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+    }
+
+    &.ghost {
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+        color: var(--text-2);
+
+        &:hover:not(:disabled) {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+    }
+
+    &.danger {
+        color: var(--danger-strong);
+    }
+
+    &.sm {
+        height: 26px;
+        padding: 0 9px;
+        font-size: 12px;
+        border-radius: var(--radius-sm);
+    }
+
+    &.lg {
+        height: 40px;
+        padding: 0 18px;
+        font-size: 14px;
+    }
+
+    &.icon {
+        width: 32px;
+        padding: 0;
+
+        &.sm {
+            width: 26px;
+        }
+    }
+}
+
+.link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--link);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+}
+
+// Inputs
+
+.input,
+.select {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    box-shadow: var(--shadow-sm);
+    transition:
+        border-color 0.12s,
+        box-shadow 0.12s;
+
+    &::placeholder {
+        color: var(--text-3);
+    }
+
+    &:focus {
+        outline: none;
+        border-color: var(--focus);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+}
+
+.select {
+    padding-right: 28px;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+    background-position:
+        calc(100% - 14px) 50%,
+        calc(100% - 10px) 50%;
+    background-size:
+        4px 4px,
+        4px 4px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+}
+
+input[type='checkbox'] {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+// Cards
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+
+    h2 {
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    p {
+        margin-top: 2px;
+        color: var(--text-3);
+        font-size: 12.5px;
+    }
+}
+
+.card-body {
+    padding: 16px 18px;
+}
+
+// Small inline tags
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 19px;
+    padding: 0 6px;
+    border: 1px solid var(--neutral-border);
+    border-radius: 4px;
+    background: var(--neutral-soft);
+    color: var(--neutral);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+
+    i {
+        font-size: 9.5px;
+    }
+
+    &.danger {
+        border-color: var(--danger-border);
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    &.warning {
+        border-color: var(--warning-border);
+        background: var(--warning-soft);
+        color: var(--warning);
+    }
+
+    &.success {
+        border-color: var(--success-border);
+        background: var(--success-soft);
+        color: var(--success);
+    }
+
+    &.info {
+        border-color: var(--info-border);
+        background: var(--info-soft);
+        color: var(--info);
+    }
+
+    &.release {
+        border-color: var(--release-border);
+        background: var(--release-soft);
+        color: var(--release);
+    }
+}
+
+// Notice banners
+
+.notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--neutral-border);
+    border-radius: var(--radius);
+    background: var(--neutral-soft);
+    color: var(--text-2);
+    font-size: 13px;
+
+    > i {
+        margin-top: 2px;
+        font-size: 13px;
+    }
+
+    .notice-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notice-actions {
+        display: flex;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    strong {
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    &.danger {
+        border-color: var(--danger-border);
+        background: var(--danger-soft);
+
+        > i {
+            color: var(--danger);
+        }
+    }
+
+    &.warning {
+        border-color: var(--warning-border);
+        background: var(--warning-soft);
+
+        > i {
+            color: var(--warning);
+        }
+    }
+
+    &.info {
+        border-color: var(--info-border);
+        background: var(--info-soft);
+
+        > i {
+            color: var(--info);
+        }
+    }
+}
+
+// Skeleton shimmer
+
+.skeleton {
+    display: block;
+    height: 10px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+    0% {
+        background-position: 100% 0;
+    }
+
+    100% {
+        background-position: -100% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton {
+        animation: none;
+    }
+
+    .fa-spin {
+        animation-duration: 3s;
+    }
+}
+
+// Vue Foundation overlays
+
 .vf-modal-wrap {
-    @apply bg-black/40;
+    background: rgba(10, 12, 16, 0.42);
+    backdrop-filter: blur(2px);
 }
 
 .vf-modal {
-    @apply bg-white rounded-lg border border-neutral-500/20 shadow-xl min-w-[400px];
+    min-width: 320px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+
+    .vf-modal-header {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+        font-weight: 600;
+    }
+
+    .vf-modal-content {
+        padding: 16px 18px;
+        white-space: pre-line;
+        color: var(--text-2);
+    }
+
+    .vf-modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 12px 18px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-2);
+
+        button {
+            @extend .btn;
+        }
+
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-text);
+        }
+    }
 }
 
-html.dark .vf-modal {
-    @apply bg-neutral-900 border-neutral-700;
+.vf-modal-wrap.vf-alert .vf-modal > .vf-modal-content {
+    padding: 16px 18px;
 }
 
-.vf-modal-header {
-    @apply px-5 py-4 border-b border-neutral-500/20 font-semibold text-base flex items-center justify-between;
+.vf-tooltip {
+    max-width: 320px;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: #1d1f25;
+    color: #f2f3f5;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre-line;
+    box-shadow: var(--shadow-md);
+    pointer-events: none;
 }
 
-.vf-modal-content {
-    @apply px-4 py-3 text-sm;
+html.dark .vf-tooltip {
+    background: #2a2d35;
+    border: 1px solid #3a3e48;
 }
 
-.vf-modal-footer {
-    @apply px-5 py-3 border-t border-neutral-500/20 flex gap-2 justify-end;
+.vf-toast {
+    position: fixed;
+    z-index: 1000;
+    min-width: 260px;
+    max-width: calc(100vw - 32px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    cursor: pointer;
+
+    .content {
+        gap: 12px;
+        padding: 11px 14px;
+        font-size: 13px;
+    }
+
+    .message {
+        flex: 1;
+    }
+
+    .close {
+        color: var(--text-3);
+    }
+
+    .progress-bar {
+        height: 2px;
+        background: var(--surface-2);
+
+        .inner {
+            height: 100%;
+            background: var(--accent);
+        }
+    }
+
+    &.success .progress-bar .inner {
+        background: var(--success);
+    }
+
+    &.error .progress-bar .inner {
+        background: var(--danger);
+    }
+}
+
+// DAG screens use the dashboard tokens and primitives for their own domain views.
+
+h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+h2 {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.input,
+.select {
+    width: 100%;
+    min-width: 0;
+}
+
+textarea.input {
+    height: auto;
+    padding: 8px 10px;
+    resize: vertical;
+}
+
+.input:disabled,
+.select:disabled {
+    background-color: var(--surface-2);
+    color: var(--text-3);
+    cursor: not-allowed;
+}
+
+dl,
+dd {
+    margin: 0;
+}
+
+.page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 48px 18px;
+    color: var(--text-3);
+    text-align: center;
+
+    > i {
+        font-size: 28px;
+    }
+
+    h2 {
+        color: var(--text);
+    }
+}
+
+.table-card {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+
+    th {
+        height: 32px;
+        background: var(--surface-2);
+        color: var(--text-3);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    th,
+    td {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        vertical-align: middle;
+
+        &:first-child {
+            padding-left: 16px;
+        }
+
+        &:last-child {
+            padding-right: 16px;
+        }
+    }
+
+    tbody tr:hover {
+        background: var(--surface-hover);
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 0;
+    }
+}
+
+.form-modal,
+.create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(520px, calc(100vw - 68px));
+
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-top: 2px;
+    }
+
+    .hint,
+    .section-note {
+        color: var(--text-3);
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    .section-note {
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+    }
+
+    .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 6px;
+    }
+}
+
+.vf-smart-select {
+    width: 100%;
+    font-weight: 400;
+
+    input {
+        @extend .input;
+        padding-right: 28px;
+    }
+
+    &::after {
+        border-color: var(--text-3) transparent transparent transparent;
+    }
+
+    &.open::after {
+        border-color: transparent transparent var(--text-3) transparent;
+    }
+
+    input.nullable::placeholder {
+        color: var(--text);
+    }
+}
+
+.vf-smart-select-options {
+    padding: 5px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+
+    .option,
+    .no-results {
+        padding: 7px 9px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+    }
+
+    .option.highlighted {
+        background: var(--surface-2);
+    }
+
+    .no-results {
+        color: var(--text-3);
+    }
+}
+
+.vf-modal {
+    min-width: min(320px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
 }
 
 .vf-modal-wrap.vf-alert.destructive .vf-modal-footer button.primary {
-    @apply bg-red-600 border-red-600 text-white hover:bg-red-500;
+    background: var(--danger-strong);
+    border-color: var(--danger-strong);
+    color: var(--surface);
+
+    &:hover:not(:disabled) {
+        background: var(--danger);
+        border-color: var(--danger);
+    }
+}
+
+@media (max-width: 640px) {
+    .page-header {
+        flex-wrap: wrap;
+    }
 }

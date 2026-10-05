@@ -1,63 +1,66 @@
 <template>
     <div id="clusters">
-        <div class="header">
+        <div class="header page-header">
             <div>
                 <h1>Clusters</h1>
                 <p class="subtitle">Kubernetes clusters environments deploy into.</p>
             </div>
-            <button class="primary" @click="openCreate">Add cluster</button>
+            <button class="btn primary" @click="openCreate">Add cluster</button>
         </div>
 
         <LoaderModal v-if="isLoading" />
 
-        <div v-else-if="!clusters.length" class="empty">
+        <div v-else-if="!clusters.length" class="empty empty-state">
             <i class="fa fa-server" />
             <h2>No clusters yet</h2>
             <p>Add a cluster before configuring an environment to deploy into it.</p>
         </div>
 
-        <table v-else>
-            <thead>
-                <tr>
-                    <th>Name</th>
-                    <th>API URL</th>
-                    <th>CA cert</th>
-                    <th>In use by</th>
-                    <th />
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="cluster in clusters" :key="cluster.id">
-                    <td class="name">{{ cluster.name }}</td>
-                    <td class="mono">{{ cluster.apiUrl }}</td>
-                    <td>{{ cluster.hasCaCert ? 'Yes' : 'No' }}</td>
-                    <td>{{ cluster.environmentCount }} environment(s)</td>
-                    <td class="row-actions">
-                        <button @click="openEdit(cluster)">Edit</button>
-                        <button class="danger" :disabled="cluster.environmentCount > 0" @click="destroy(cluster)">Delete</button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+        <div v-else class="table-card">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">API URL</th>
+                        <th scope="col">CA cert</th>
+                        <th scope="col">In use by</th>
+                        <th scope="col"><span class="sr-only">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="cluster in clusters" :key="cluster.id">
+                        <td class="name">{{ cluster.name }}</td>
+                        <td class="mono">{{ cluster.apiUrl }}</td>
+                        <td>{{ cluster.hasCaCert ? 'Yes' : 'No' }}</td>
+                        <td>{{ cluster.environmentCount }} environment(s)</td>
+                        <td class="row-actions">
+                            <button class="btn" @click="openEdit(cluster)">Edit</button>
+                            <button class="btn danger" :disabled="cluster.environmentCount > 0" @click="destroy(cluster)">Delete</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
 
-        <VfModal v-if="showForm" @close="showForm = false">
+        <VfModal scrolls v-if="showForm" @close="showForm = false">
             <div class="form-modal">
                 <h2>{{ editingId ? 'Edit cluster' : 'Add cluster' }}</h2>
 
                 <form @submit.prevent="submit">
                     <label>
                         Name
-                        <input v-model="form.name" type="text" required placeholder="prod-eu" />
+                        <input class="input" v-model="form.name" type="text" required placeholder="prod-eu" />
                     </label>
 
                     <label>
                         API URL
-                        <input v-model="form.apiUrl" type="url" required placeholder="https://k8s.example.com:6443" />
+                        <input class="input" v-model="form.apiUrl" type="url" required placeholder="https://k8s.example.com:6443" />
                     </label>
 
                     <label>
                         Service account token
                         <input
+                            class="input"
                             v-model="form.serviceAccountToken"
                             type="password"
                             :required="!editingId"
@@ -69,14 +72,14 @@
 
                     <label>
                         CA certificate
-                        <textarea v-model="form.caCert" rows="4" :placeholder="caCertPlaceholder" />
+                        <textarea class="input" v-model="form.caCert" rows="4" :placeholder="caCertPlaceholder" />
                         <span v-if="editingId && editingHasCaCert" class="hint">A certificate is stored. Leave blank to keep it.</span>
                         <span v-else class="hint">Optional. Required if the cluster uses a private CA.</span>
                     </label>
 
                     <div class="actions">
-                        <button type="button" @click="showForm = false">Cancel</button>
-                        <button type="submit" class="primary" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save' }}</button>
+                        <button class="btn" type="button" @click="showForm = false">Cancel</button>
+                        <button type="submit" class="btn primary" :disabled="isSubmitting">{{ isSubmitting ? 'Saving...' : 'Save' }}</button>
                     </div>
                 </form>
             </div>
@@ -191,62 +194,27 @@ onMounted(load);
 </script>
 
 <style lang="scss" scoped>
-@reference "tailwindcss";
-
 #clusters {
-    @apply flex flex-col gap-4;
-}
-
-.header {
-    @apply flex items-start justify-between;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
 
 .subtitle {
-    @apply text-sm text-neutral-500;
+    margin-top: 4px;
+    color: var(--text-3);
+    font-size: 12.5px;
 }
 
-.empty {
-    @apply flex flex-col items-center gap-2 py-12 text-neutral-500 text-center;
-
-    i {
-        @apply text-3xl;
-    }
+.name {
+    font-weight: 600;
 }
 
-table {
-    @apply w-full text-sm border-collapse;
+.row-actions {
+    white-space: nowrap;
 
-    th,
-    td {
-        @apply text-left px-3 py-2 border-b border-neutral-500/25;
-    }
-
-    th {
-        @apply text-xs uppercase tracking-wide text-neutral-500 font-medium;
-    }
-
-    .name {
-        @apply font-medium;
-    }
-
-    .row-actions {
-        @apply flex gap-2 justify-end;
-    }
-}
-
-.form-modal {
-    @apply flex flex-col gap-3 w-[520px];
-
-    form {
-        @apply flex flex-col gap-3 mt-2;
-    }
-
-    .hint {
-        @apply text-xs text-neutral-500;
-    }
-
-    .actions {
-        @apply flex justify-end gap-2 mt-2;
+    button + button {
+        margin-left: 8px;
     }
 }
 </style>

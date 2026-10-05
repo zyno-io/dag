@@ -1,8 +1,8 @@
 <template>
     <div id="app">
-        <div v-if="store.globalError" id="global-error" v-text="store.globalError" />
+        <div v-if="store.globalError" id="global-error" role="alert"><div class="notice danger" v-text="store.globalError" /></div>
 
-        <div v-else-if="!isReady" id="initial-loader">
+        <div v-else-if="!isReady" id="initial-loader" role="status" aria-label="Checking your session">
             <i class="fa fa-spinner fa-spin" />
         </div>
 
@@ -49,24 +49,18 @@ onMounted(async () => {
 });
 </script>
 
-<style>
-@import 'tailwindcss';
-@custom-variant dark (&:where(.dark, .dark *));
-</style>
-
 <style lang="scss">
-@use './shared/styles/base.scss' as *;
-@reference "tailwindcss";
-
-#app {
-    @apply flex-1 flex;
-}
-
-#global-error {
-    @apply flex-1 flex justify-center items-center bg-gray-800 text-2xl text-red-300;
+#global-error,
+#initial-loader {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    color: var(--text-3);
 }
 
 #initial-loader {
-    @apply flex-1 flex justify-center items-center text-3xl text-neutral-400;
+    font-size: 24px;
 }
 </style>
