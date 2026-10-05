@@ -1,7 +1,7 @@
 import { ScopedLogger, withMutex } from '@zyno-io/ts-server-foundation';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import simpleGit, { SimpleGit } from 'simple-git';
+import { simpleGit, SimpleGit } from 'simple-git';
 
 import { AppConfig } from '../config';
 import { IacEntity } from '../entities/iac.entity';
@@ -35,13 +35,7 @@ export class IacRepoService {
 
         const accessToken = await decryptField(iac, 'accessToken');
         const basicAuth = Buffer.from(`token:${accessToken}`).toString('base64');
-        return simpleGit(baseDir, {
-            unsafe: {
-                // Authentication and commit identity are intentionally supplied via
-                // GIT_CONFIG_* so the token is never written to the local repo.
-                allowUnsafeConfigEnvCount: true
-            }
-        }).env({
+        const gitEnv = {
             GIT_CONFIG_COUNT: '3',
             GIT_CONFIG_KEY_0: 'http.extraHeader',
             GIT_CONFIG_VALUE_0: `Authorization: Basic ${basicAuth}`,
@@ -50,7 +44,15 @@ export class IacRepoService {
             GIT_CONFIG_KEY_2: 'user.name',
             GIT_CONFIG_VALUE_2: 'DAG',
             GIT_TERMINAL_PROMPT: '0'
-        });
+        };
+        return simpleGit(baseDir, {
+            allowEnvironment: Object.keys(gitEnv),
+            unsafe: {
+                // Authentication and commit identity are intentionally supplied via
+                // GIT_CONFIG_* so the token is never written to the local repo.
+                allowUnsafeConfigEnvCount: true
+            }
+        }).env(gitEnv);
     }
 
     async ensureRepo(iac: IacEntity, branch?: string | null): Promise<string> {
