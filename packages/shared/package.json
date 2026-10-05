@@ -9,7 +9,7 @@
         "clean": "rm -rf dist"
     },
     "devDependencies": {
-        "@zyno-io/ts-server-foundation": "26.917.1736",
+        "@zyno-io/ts-server-foundation": "26.1003.2308",
         "ttsc": "0.30.1",
         "typescript": "^7.0.2"
     },

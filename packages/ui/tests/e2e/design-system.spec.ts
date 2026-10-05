@@ -125,6 +125,7 @@ test('dark deployments preserve readable status chips and filter menus on mobile
     const options = page.locator('.vf-smart-select-options');
     await expect(options).toBeVisible();
     await options.getByText('failed', { exact: true }).click();
+    await expect(options).toBeHidden();
     await expect(page.locator('.filters label').last().locator('input')).toHaveValue('failed');
     const pageFits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(pageFits).toBe(true);

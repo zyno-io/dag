@@ -18,13 +18,13 @@
     "dependencies": {
         "@kubernetes/client-node": "^2.0.0",
         "@zyno-io/dag-shared": "workspace:*",
-        "@zyno-io/ts-server-foundation": "26.917.1736",
+        "@zyno-io/ts-server-foundation": "26.1003.2308",
         "js-yaml": "^5.4.2",
-        "simple-git": "^3.36.0",
+        "simple-git": "^4.0.2",
         "tar": "^7.5.22"
     },
     "devDependencies": {
-        "@types/node": "^26.6.2",
+        "@types/node": "^26.6.4",
         "ttsc": "0.30.1",
         "typescript": "^7.0.2"
     },
@@ -60,5 +60,5 @@
             "unplugged": true
         }
     },
-    "packageManager": "yarn@4.17.1"
+    "packageManager": "yarn@4.18.1"
 }
