@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS builder
 
 WORKDIR /app
 
@@ -30,7 +30,7 @@ RUN yarn workspace @zyno-io/dag-ui gen
 RUN yarn workspace @zyno-io/dag-ui build
 
 # Production dependencies
-FROM node:24-alpine AS deps
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53 AS deps
 
 WORKDIR /app
 
@@ -44,7 +44,7 @@ COPY packages/ui/package.json packages/ui/
 RUN yarn workspaces focus @zyno-io/dag --production
 
 # Production image
-FROM node:24-alpine
+FROM node:24.22.1-alpine@sha256:06d7adf3e0ef61a13f1d28682726366f97a15aa1888c934d3ecec86c33918b53
 
 RUN apk add --no-cache git
 
