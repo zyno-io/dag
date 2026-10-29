@@ -18,8 +18,8 @@
     "dependencies": {
         "@kubernetes/client-node": "^2.0.0",
         "@zyno-io/dag-shared": "workspace:*",
-        "@zyno-io/ts-reflection": "26.1026.1655",
-        "@zyno-io/ts-server-foundation": "26.1026.1655",
+        "@zyno-io/ts-reflection": "^26.1029.216",
+        "@zyno-io/ts-server-foundation": "26.1029.216",
         "js-yaml": "^5.4.2",
         "simple-git": "^4.0.2",
         "tar": "^7.5.22"

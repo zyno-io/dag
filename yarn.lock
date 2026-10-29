@@ -2272,16 +2272,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ttsc/darwin-arm64@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/darwin-arm64@npm:0.30.4"
+"@ttsc/darwin-arm64@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/darwin-arm64@npm:0.30.1"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@ttsc/darwin-x64@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/darwin-x64@npm:0.30.4"
+"@ttsc/darwin-x64@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/darwin-x64@npm:0.30.1"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
@@ -2301,37 +2301,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ttsc/linux-arm64@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/linux-arm64@npm:0.30.4"
+"@ttsc/linux-arm64@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/linux-arm64@npm:0.30.1"
   conditions: os=linux & cpu=arm64
   languageName: node
   linkType: hard
 
-"@ttsc/linux-arm@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/linux-arm@npm:0.30.4"
+"@ttsc/linux-arm@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/linux-arm@npm:0.30.1"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@ttsc/linux-x64@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/linux-x64@npm:0.30.4"
+"@ttsc/linux-x64@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/linux-x64@npm:0.30.1"
   conditions: os=linux & cpu=x64
   languageName: node
   linkType: hard
 
-"@ttsc/win32-arm64@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/win32-arm64@npm:0.30.4"
+"@ttsc/win32-arm64@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/win32-arm64@npm:0.30.1"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@ttsc/win32-x64@npm:0.30.4":
-  version: 0.30.4
-  resolution: "@ttsc/win32-x64@npm:0.30.4"
+"@ttsc/win32-x64@npm:0.30.1":
+  version: 0.30.1
+  resolution: "@ttsc/win32-x64@npm:0.30.1"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -3060,8 +3060,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@zyno-io/dag-shared@workspace:packages/shared"
   dependencies:
-    "@zyno-io/ts-reflection": "npm:26.1026.1655"
-    "@zyno-io/ts-server-foundation": "npm:26.1026.1655"
+    "@zyno-io/ts-reflection": "npm:^26.1029.216"
+    "@zyno-io/ts-server-foundation": "npm:26.1029.216"
     ttsc: "npm:0.30.1"
     typescript: "npm:^7.0.2"
   dependenciesMeta:
@@ -3130,8 +3130,8 @@ __metadata:
     "@kubernetes/client-node": "npm:^2.0.0"
     "@types/node": "npm:^26.6.4"
     "@zyno-io/dag-shared": "workspace:*"
-    "@zyno-io/ts-reflection": "npm:26.1026.1655"
-    "@zyno-io/ts-server-foundation": "npm:26.1026.1655"
+    "@zyno-io/ts-reflection": "npm:^26.1029.216"
+    "@zyno-io/ts-server-foundation": "npm:26.1029.216"
     js-yaml: "npm:^5.4.2"
     simple-git: "npm:^4.0.2"
     tar: "npm:^7.5.22"
@@ -3173,21 +3173,21 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@zyno-io/ts-reflection@npm:26.1026.1655":
-  version: 26.1026.1655
-  resolution: "@zyno-io/ts-reflection@npm:26.1026.1655"
+"@zyno-io/ts-reflection@npm:26.1029.216, @zyno-io/ts-reflection@npm:^26.1029.216":
+  version: 26.1029.216
+  resolution: "@zyno-io/ts-reflection@npm:26.1029.216"
   peerDependencies:
     ttsc: "*"
   peerDependenciesMeta:
     ttsc:
       optional: true
-  checksum: 10c0/56157f32616755cda78f1006f7fbb8e7d46ce0f9f13f869f89e045b8601d8bbe57c5cf0a24cd0f656a68802ee5ed5d42f814a1e3004f0f0329c1e3c4899126ed
+  checksum: 10c0/a4760d865e4ba8e723957d71eb709b4335f2553154bf2c16c3851e9e9a940a0075d755b571344c4a1322611b243c1b7fb2cb3131982e479a155a7692e4ec4dc7
   languageName: node
   linkType: hard
 
-"@zyno-io/ts-server-foundation@npm:26.1026.1655":
-  version: 26.1026.1655
-  resolution: "@zyno-io/ts-server-foundation@npm:26.1026.1655"
+"@zyno-io/ts-server-foundation@npm:26.1029.216":
+  version: 26.1029.216
+  resolution: "@zyno-io/ts-server-foundation@npm:26.1029.216"
   dependencies:
     "@bufbuild/protobuf": "npm:^2.15.0"
     "@opentelemetry/api": "npm:^1.9.1"
@@ -3211,7 +3211,7 @@ __metadata:
     "@ttsc/graph": "npm:^0.30.1"
     "@types/ws": "npm:^8.18.1"
     "@zyno-io/config": "npm:^1.14.0"
-    "@zyno-io/ts-reflection": "npm:26.1026.1655"
+    "@zyno-io/ts-reflection": "npm:26.1029.216"
     bcrypt: "npm:^6.0.0"
     bullmq: "npm:^6.3.4"
     busboy: "npm:^1.6.0"
@@ -3268,7 +3268,7 @@ __metadata:
     tsf-repl: dist/src/cli/tsf-repl.js
     tsf-test: dist/src/cli/tsf-test.js
     tsf-update: dist/src/cli/tsf-update.js
-  checksum: 10c0/4945cbbded3af440a2955f259df8f70c9833a3ab61fa36c2c4e1bfb7a8972aeaa6e7bafdc6332fad0fab8705ed4c1a33fce3dac4bbc717b21bd5961feaaa4b24
+  checksum: 10c0/91770c7552b3765a2cbe6240a4c6fdbc98d4a6e07aa49739077c532cb76d330f5c165daed3a33e3c015527227e783a2e65ca520468a05cb6241dada6b7a2b43a
   languageName: node
   linkType: hard
 
@@ -8786,17 +8786,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ttsc@npm:0.30.4":
-  version: 0.30.4
-  resolution: "ttsc@npm:0.30.4"
+"ttsc@npm:0.30.1":
+  version: 0.30.1
+  resolution: "ttsc@npm:0.30.1"
   dependencies:
-    "@ttsc/darwin-arm64": "npm:0.30.4"
-    "@ttsc/darwin-x64": "npm:0.30.4"
-    "@ttsc/linux-arm": "npm:0.30.4"
-    "@ttsc/linux-arm64": "npm:0.30.4"
-    "@ttsc/linux-x64": "npm:0.30.4"
-    "@ttsc/win32-arm64": "npm:0.30.4"
-    "@ttsc/win32-x64": "npm:0.30.4"
+    "@ttsc/darwin-arm64": "npm:0.30.1"
+    "@ttsc/darwin-x64": "npm:0.30.1"
+    "@ttsc/linux-arm": "npm:0.30.1"
+    "@ttsc/linux-arm64": "npm:0.30.1"
+    "@ttsc/linux-x64": "npm:0.30.1"
+    "@ttsc/win32-arm64": "npm:0.30.1"
+    "@ttsc/win32-x64": "npm:0.30.1"
     acorn: "npm:8.16.0"
     cjs-module-lexer: "npm:2.2.1"
   dependenciesMeta:
@@ -8818,7 +8818,7 @@ __metadata:
     ttsc: lib/launcher/ttsc.js
     ttscserver: lib/launcher/ttscserver.js
     ttsx: lib/launcher/ttsx.js
-  checksum: 10c0/a7c38675dd56ca477d667637701522f982054f5dedc16d99cf151fddc083edc31510e2ab250b77266f143cafcf80e871ac8bebfee9390bd38863c2a8df5d23b3
+  checksum: 10c0/9a4c95b5e3e17bd377d3be72746eda1daaab7e2063f256bb349f42b2c2eb580c244c1adc9d340c0600fc773c0691710e2d5239597d9fd71207327f4c19f8e0ba
   languageName: node
   linkType: hard
 
