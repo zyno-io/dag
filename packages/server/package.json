@@ -16,17 +16,17 @@
         "postinstall": "tsf-install"
     },
     "dependencies": {
-        "@kubernetes/client-node": "^2.0.0",
+        "@kubernetes/client-node": "^2.0.1",
         "@zyno-io/dag-shared": "workspace:*",
-        "@zyno-io/ts-reflection": "^26.1029.216",
-        "@zyno-io/ts-server-foundation": "26.1029.216",
-        "js-yaml": "^5.4.2",
+        "@zyno-io/ts-reflection": "^26.1029.1716",
+        "@zyno-io/ts-server-foundation": "26.1029.1716",
+        "js-yaml": "^5.5.0",
         "simple-git": "^4.0.2",
         "tar": "^7.5.22"
     },
     "devDependencies": {
         "@types/node": "^26.6.4",
-        "ttsc": "0.30.1",
+        "ttsc": "0.34.2",
         "typescript": "^7.0.2"
     },
     "dependenciesMeta": {
