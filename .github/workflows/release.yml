@@ -66,6 +66,7 @@ jobs:
           labels: ${{ steps.server-meta.outputs.labels }}
           cache-from: type=gha,scope=server
           cache-to: type=gha,mode=max,scope=server
+          pull: true
 
       - name: Smoke test server image
         run: |
@@ -83,6 +84,7 @@ jobs:
           labels: ${{ steps.cli-meta.outputs.labels }}
           cache-from: type=gha,scope=cli
           cache-to: type=gha,mode=max,scope=cli
+          pull: true
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
