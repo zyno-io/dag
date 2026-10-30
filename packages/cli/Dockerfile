@@ -1,4 +1,6 @@
-FROM node:24-alpine AS builder
+FROM node:26-alpine AS builder
+
+RUN npm install --global corepack && corepack enable
 
 WORKDIR /app
 
@@ -21,7 +23,9 @@ RUN yarn workspace @zyno-io/dag-shared build
 RUN yarn workspace @zyno-io/dag-cli build
 
 # Production stage
-FROM node:24-alpine
+FROM node:26-alpine
+
+RUN npm install --global corepack && corepack enable
 
 WORKDIR /app
 

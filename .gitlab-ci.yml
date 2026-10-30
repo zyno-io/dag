@@ -8,10 +8,26 @@
 #   PIXELCI_*            per pixelci onboarding (e.g. PIXELCI_APP_ID, PIXELCI_VCS_ID). The pixelci
 #                        CLI also reads CI_JOB_TOKEN + CI_PROJECT_URL automatically.
 
-image: node:24-alpine
+.node26-corepack:
+  before_script:
+    - &node26_corepack |-
+      if command -v npm >/dev/null 2>&1 && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 26 ? 1 : 0)'; then
+        if command -v apk >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
+          apk add --no-cache bash git
+        fi
+        if ! command -v corepack >/dev/null 2>&1; then
+          npm install --global corepack --registry=https://registry.npmjs.org/
+        fi
+        corepack enable
+      fi
+image:
+  name: node:26-alpine
+  pull_policy: always
 
 default:
   interruptible: true
+  before_script:
+    - *node26_corepack
 
 workflow:
   rules:
@@ -26,6 +42,7 @@ stages:
 
 .node:
   before_script:
+    - *node26_corepack
     - apk add --no-cache git
     # The iac-repo service tests do real simple-git commits + push to a "main" branch, so they
     # need an identity and the default branch name (the runner's git otherwise defaults to master).
@@ -72,6 +89,13 @@ e2e:
   stage: test
   image: mcr.microsoft.com/playwright:v1.63.0-jammy
   before_script:
+    - |-
+      # Keep the pinned browser/font image while using the latest Node 26.
+      npm install --global --prefix /tmp/node26 node@26 corepack --registry=https://registry.npmjs.org/
+      export PATH="/tmp/node26/bin:$PATH"
+      corepack enable --install-directory /tmp/node26/bin
+      node --version
+    - *node26_corepack
     - corepack enable
     - yarn --immutable
   script:
@@ -163,6 +187,7 @@ canary:
     name: moby/buildkit:v0.24.0-rootless
     entrypoint: ['']
   before_script:
+    - *node26_corepack
     - mkdir -p ~/.docker
     - |
       REGISTRY_AUTH=$(printf '%s:%s' "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')
@@ -178,6 +203,7 @@ canary:
       for PACKAGE in server cli; do
         IMAGE="${CI_REGISTRY_IMAGE}/${PACKAGE}"
         buildctl-daemonless.sh build \
+          --opt image-resolve-mode=pull \
           --frontend dockerfile.v0 \
           --local context="$CANARY_SOURCE_DIR" \
           --local dockerfile="$CANARY_SOURCE_DIR/packages/$PACKAGE" \
