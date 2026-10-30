@@ -87,7 +87,7 @@ build-and-test:
 # the screenshots the pixelci job diffs against its hosted baseline.
 e2e:
   stage: test
-  image: mcr.microsoft.com/playwright:v1.63.0-jammy
+  image: mcr.microsoft.com/playwright:v1.64.1-jammy
   before_script:
     - |-
       # Keep the pinned browser/font image while using the latest Node 26.
