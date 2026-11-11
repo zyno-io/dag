@@ -103,9 +103,10 @@ export class DeploymentService {
             const snapshotsByTargetId = new Map<string, PreDeploySnapshot | null>(snapshots);
             await this.updateStatus(deployment, 'pushing', 'Pushing chart to IAC repo...');
 
-            const commitSha = await this.iacRepoService.withRepoLock(iac, appEnvironment.iacBranch, async localPath => {
+            let versionStamped = false;
+            const { commitSha, changed } = await this.iacRepoService.withRepoLock(iac, appEnvironment.iacBranch, async localPath => {
                 await this.iacRepoService.extractChart(localPath, appEnvironment.iacPath, chartBuffer);
-                await this.chartService.updateChartVersion(path.join(localPath, appEnvironment.iacPath), deployment.version);
+                versionStamped = await this.chartService.updateChartVersion(path.join(localPath, appEnvironment.iacPath), deployment.version);
                 return this.iacRepoService.commitAndPush(
                     localPath,
                     iac,
@@ -116,7 +117,23 @@ export class DeploymentService {
 
             deployment.commitSha = commitSha;
             commitUrl = buildCommitUrl(iac.repoUrl, commitSha);
-            await this.updateStatus(deployment, 'pushed', `Chart pushed to IAC repo (${commitSha.substring(0, 8)})`, commitUrl);
+            if (changed) {
+                await this.updateStatus(deployment, 'pushed', `Chart pushed to IAC repo (${commitSha.substring(0, 8)})`, commitUrl);
+            } else {
+                // Nothing new was pushed, so no revision change will ever be observed. Instead verify
+                // each target has converged on this chart version, which keeps re-runs idempotent.
+                // Without a stamped version we cannot know what the cluster should report, so fall
+                // back to a readiness-only check.
+                await this.updateStatus(
+                    deployment,
+                    'pushed',
+                    `Chart is identical to IAC repo (${commitSha.substring(0, 8)}); verifying cluster state`,
+                    commitUrl
+                );
+                for (const target of targets) {
+                    snapshotsByTargetId.set(target.id, versionStamped ? { expectedChartVersion: deployment.version } : null);
+                }
+            }
 
             // Step 3: All target monitors start together. A failure is recorded on that target,
             // but we deliberately wait for every target so the final record is complete.

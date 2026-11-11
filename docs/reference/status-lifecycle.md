@@ -24,6 +24,17 @@ pending → validating → pushing → pushed → monitoring → deployed
 
 A deployment can transition to `failed` from any non-terminal status.
 
+## Re-running a Deployment
+
+Deploying a chart that is identical to what is already in the IaC repository is not an error. DAG skips the commit, reports `pushed` with the current IaC commit, and then verifies each target has converged on the deploy version instead of waiting for a new revision:
+
+- **Flux:** waits for the HelmRelease's `lastAttemptedRevision` to reach the deploy version, then for `Ready=True`.
+- **Plain Helm:** waits for the latest release to be `deployed` with that chart version.
+
+Plain Helm versions must match exactly. Flux versions are compared as semver, so a leading `v` and missing minor/patch parts are tolerated. Flux may replace build metadata with its own (`+<digest>` or `+<generation>`), so that is accepted too. Any other differing build metadata, such as `1.0.0+<old-sha>`, does not match. This makes re-running a deploy idempotent: it succeeds once the cluster reflects the chart, and still fails if the release failed or never reaches that version within the target's budget. If the chart has no `version` line for DAG to stamp, the re-run only checks readiness.
+
+Use a unique `--deploy-version` for each distinct chart. By default, Flux caches charts by name and version, so a reused version with different content may never be applied, yet a re-run would still find the HelmRelease at that version.
+
 ## Multi-cluster Deployments
 
 An environment can contain multiple cluster targets. DAG monitors them in parallel and records an independent `pending`, `monitoring`, `deployed`, or `failed` outcome for each target. The parent deployment remains `monitoring` until every target is terminal; it is `deployed` only when all targets succeeded, otherwise it is `failed` with the failed-target summary.

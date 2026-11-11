@@ -81,7 +81,8 @@ describe('IacRepoService', () => {
         fs.mkdirSync(path.join(localPath, 'charts', 'my-app'), { recursive: true });
         fs.writeFileSync(path.join(localPath, 'charts', 'my-app', 'Chart.yaml'), 'apiVersion: v2');
 
-        const sha = await service.commitAndPush(localPath, mockIac, 'test: add chart');
+        const { commitSha: sha, changed } = await service.commitAndPush(localPath, mockIac, 'test: add chart');
+        assert.equal(changed, true);
         assert.ok(sha);
         assert.ok(sha.length > 6);
 
@@ -111,5 +112,21 @@ describe('IacRepoService', () => {
         assert.ok(!config.includes('Authorization'));
         assert.ok(!config.includes(accessToken));
         assert.ok(!config.includes(basicAuth));
+    });
+
+    it('treats an identical chart as success without pushing a new commit', async () => {
+        let localPath = await service.ensureRepo(mockIac);
+        fs.mkdirSync(path.join(localPath, 'charts', 'my-app'), { recursive: true });
+        fs.writeFileSync(path.join(localPath, 'charts', 'my-app', 'Chart.yaml'), 'apiVersion: v2');
+        const first = await service.commitAndPush(localPath, mockIac, 'test: add chart');
+
+        // Re-run: fresh fetch/reset, then write the same chart content again.
+        localPath = await service.ensureRepo(mockIac);
+        fs.writeFileSync(path.join(localPath, 'charts', 'my-app', 'Chart.yaml'), 'apiVersion: v2');
+        const second = await service.commitAndPush(localPath, mockIac, 'test: re-deploy chart');
+
+        assert.deepEqual(second, { commitSha: first.commitSha, changed: false });
+        const remoteHead = (await simpleGit(bareRepoPath).revparse(['main'])).trim();
+        assert.equal(remoteHead, first.commitSha);
     });
 });

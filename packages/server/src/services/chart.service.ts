@@ -1,8 +1,8 @@
-import * as tar from 'tar';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import * as tar from 'tar';
 
 export class ChartService {
     async extractTgz(tgzBuffer: Buffer, destPath: string): Promise<void> {
@@ -64,14 +64,17 @@ export class ChartService {
         return Buffer.concat(chunks);
     }
 
-    async updateChartVersion(chartDir: string, version: string): Promise<void> {
+    /** Stamps `version` into Chart.yaml. Returns false when there was no Chart.yaml or version line to update. */
+    async updateChartVersion(chartDir: string, version: string): Promise<boolean> {
         const chartYamlPath = path.join(chartDir, 'Chart.yaml');
         try {
             const content = await fs.readFile(chartYamlPath, 'utf-8');
-            const updated = content.replace(/^version:\s*.+$/m, `version: ${version}`);
-            await fs.writeFile(chartYamlPath, updated, 'utf-8');
+            const versionLine = /^version:\s*.+$/m;
+            if (!versionLine.test(content)) return false;
+            await fs.writeFile(chartYamlPath, content.replace(versionLine, `version: ${version}`), 'utf-8');
+            return true;
         } catch (err: unknown) {
-            if (err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT') return;
+            if (err instanceof Error && 'code' in err && (err as NodeJS.ErrnoException).code === 'ENOENT') return false;
             throw err;
         }
     }

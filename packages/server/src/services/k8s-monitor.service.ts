@@ -1,6 +1,7 @@
 import * as k8s from '@kubernetes/client-node';
 import { HelmDeploymentTarget, isValidDeployMonitorTimeout } from '@zyno-io/dag-shared';
 import { ScopedLogger } from '@zyno-io/ts-server-foundation';
+import { gunzipSync } from 'node:zlib';
 
 import { ClusterEntity } from '../entities/cluster.entity';
 import { decryptField } from '../helpers/crypto';
@@ -19,6 +20,54 @@ export interface MonitorCallbacks {
 export interface PreDeploySnapshot {
     fluxRevision?: string;
     plainVersion?: number;
+    /**
+     * Set when the chart was identical to the IaC state and nothing was pushed. Instead of waiting
+     * for a revision change, targets wait until the deployed chart reports this version.
+     */
+    expectedChartVersion?: string;
+}
+
+/** Semver core + prerelease, with a leading `v` stripped, build metadata dropped and missing minor/patch padded. */
+function normalizeChartVersion(version: string): string {
+    const withoutMeta = version.trim().replace(/^[vV]/, '').split('+')[0];
+    const match = withoutMeta.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(-.+)?$/);
+    if (!match) return withoutMeta;
+    return `${Number(match[1])}.${Number(match[2] ?? 0)}.${Number(match[3] ?? 0)}${match[4] ?? ''}`;
+}
+
+/**
+ * Build metadata Flux writes in place of the chart's own: `<12-hex digest>[.<generation>]`
+ * (reconcileStrategy Revision, OCI chartRef) or `<generation>` (valuesFiles).
+ */
+const FLUX_GENERATED_METADATA = /^(?:[0-9a-f]{12}(?:\.\d+)?|\d+)$/;
+
+/**
+ * Whether a Flux HelmRelease's `lastAttemptedRevision` is the deployed chart version. Flux
+ * normalizes the version (`v1.2` → `1.2.0`) and may replace build metadata with its own, so
+ * metadata is ignored only when it has the shape Flux generates; otherwise versions that differ
+ * only in metadata (e.g. `1.0.0+<ci-sha>`) must not match.
+ */
+export function fluxRevisionMatchesChartVersion(revision: string | undefined, expected: string): boolean {
+    if (!revision) return false;
+    if (revision === expected) return true;
+    if (normalizeChartVersion(revision) !== normalizeChartVersion(expected)) return false;
+    const plusIndex = revision.indexOf('+');
+    if (plusIndex === -1) return !expected.includes('+');
+    return FLUX_GENERATED_METADATA.test(revision.slice(plusIndex + 1));
+}
+
+/** Decode `chart.metadata.version` from a Helm v3 release secret's `release` field. */
+export function decodeHelmReleaseChartVersion(secretData: string): string | undefined {
+    try {
+        // Kubernetes base64-encodes secret data; Helm itself stores base64(gzip(json)).
+        let payload = Buffer.from(Buffer.from(secretData, 'base64').toString('utf-8'), 'base64');
+        if (payload[0] === 0x1f && payload[1] === 0x8b) payload = gunzipSync(payload);
+        const release = JSON.parse(payload.toString('utf-8')) as { chart?: { metadata?: { version?: unknown } } };
+        const version = release.chart?.metadata?.version;
+        return typeof version === 'string' ? version : undefined;
+    } catch {
+        return undefined;
+    }
 }
 
 export type { HelmDeploymentTarget } from '@zyno-io/dag-shared';
@@ -168,8 +217,53 @@ export class K8sMonitorService {
 
         const startTime = Date.now();
 
-        // Phase 1: Wait for Flux to pick up the new revision
-        if (preDeploySnapshot) {
+        // Phase 1a: Chart was unchanged — wait for the HelmRelease to reach the expected chart version
+        const expectedVersion = preDeploySnapshot?.expectedChartVersion;
+        if (expectedVersion !== undefined) {
+            this.logger.info(`Chart unchanged; waiting for HelmRelease ${namespace}/${helmReleaseName} to reach chart version ${expectedVersion}`);
+            await callbacks.onStatusChange(`Chart unchanged, verifying HelmRelease is at version ${expectedVersion}...`);
+
+            let lastSeen: string | undefined;
+            while (Date.now() - startTime < timeoutMs) {
+                try {
+                    const response = await this.pollKubernetes(startTime + timeoutMs, options =>
+                        customApi.getNamespacedCustomObject(
+                            {
+                                group: 'helm.toolkit.fluxcd.io',
+                                version: 'v2',
+                                namespace,
+                                plural: 'helmreleases',
+                                name: helmReleaseName
+                            },
+                            options
+                        )
+                    );
+                    const status = (response as Record<string, unknown>)?.status as Record<string, unknown> | undefined;
+                    lastSeen = status?.lastAttemptedRevision as string | undefined;
+
+                    if (fluxRevisionMatchesChartVersion(lastSeen, expectedVersion)) {
+                        this.logger.info(`HelmRelease ${namespace}/${helmReleaseName} is at expected revision ${lastSeen}`);
+                        await callbacks.onStatusChange(`HelmRelease is at chart version ${expectedVersion}, checking readiness...`);
+                        break;
+                    }
+                } catch (err) {
+                    this.logger.warn(`Error during revision check for ${namespace}/${helmReleaseName}:`, err);
+                }
+
+                await callbacks.onStatusChange(
+                    `Waiting for HelmRelease to reach chart version ${expectedVersion} (current: ${lastSeen ?? 'none'})...`
+                );
+                await this.waitForNextPoll(startTime + timeoutMs);
+            }
+
+            if (Date.now() - startTime >= timeoutMs) {
+                throw new Error(
+                    `Timeout waiting for HelmRelease ${helmReleaseName} on ${clusterLabel} to reach chart version ${expectedVersion} (current: ${lastSeen ?? 'none'}) after ${timeoutMs / 1000}s`
+                );
+            }
+        }
+        // Phase 1b: Wait for Flux to pick up the new revision
+        else if (preDeploySnapshot) {
             this.logger.info(`Waiting for Flux to detect new revision (current: ${preDeploySnapshot.fluxRevision ?? 'none'})`);
             await callbacks.onStatusChange(`Waiting for Flux to detect new chart version...`);
 
@@ -286,6 +380,8 @@ export class K8sMonitorService {
         const helmName = target.helmName;
         const clusterLabel = `cluster ${cluster.id} (${cluster.apiUrl})`;
 
+        const expectedChartVersion = preDeploySnapshot?.expectedChartVersion;
+
         this.logger.info(`Watching plain Helm release ${namespace}/${helmName} on ${clusterLabel}`);
 
         const startTime = Date.now();
@@ -359,17 +455,24 @@ export class K8sMonitorService {
                         const version = latest.metadata?.labels?.['version'] ?? '?';
                         this.logger.log(`Helm release ${namespace}/${helmName} v${version} status=${status} on ${clusterLabel}`);
 
-                        if (status === 'deployed') {
-                            this.logger.info(`Helm release ${namespace}/${helmName} deployed successfully on ${clusterLabel}`);
-                            await callbacks.onStatusChange(`Helm release ${helmName} deployed successfully on ${cluster.name}`);
-                            return;
-                        }
                         if (status === 'failed') {
                             this.logger.error(`Helm release ${namespace}/${helmName} failed on ${clusterLabel}`);
                             throw new HelmReleaseFailedError(`Helm release ${helmName} failed`);
                         }
 
-                        await callbacks.onStatusChange(`Helm release ${helmName} v${version} on ${cluster.name}: ${status}`);
+                        // Unchanged chart: a deployed release only counts if it is this chart version.
+                        const chartVersion = expectedChartVersion !== undefined ? decodeHelmReleaseChartVersion(releaseData) : undefined;
+                        if (status === 'deployed' && expectedChartVersion !== undefined && chartVersion !== expectedChartVersion) {
+                            await callbacks.onStatusChange(
+                                `Waiting for Helm release ${helmName} on ${cluster.name} to reach chart version ${expectedChartVersion} (current: ${chartVersion ?? 'unknown'})...`
+                            );
+                        } else if (status === 'deployed') {
+                            this.logger.info(`Helm release ${namespace}/${helmName} deployed successfully on ${clusterLabel}`);
+                            await callbacks.onStatusChange(`Helm release ${helmName} deployed successfully on ${cluster.name}`);
+                            return;
+                        } else {
+                            await callbacks.onStatusChange(`Helm release ${helmName} v${version} on ${cluster.name}: ${status}`);
+                        }
                     } else {
                         await callbacks.onStatusChange(`Helm release ${helmName} found on ${cluster.name}, waiting for status...`);
                     }
@@ -388,6 +491,7 @@ export class K8sMonitorService {
             await this.waitForNextPoll(startTime + timeoutMs);
         }
 
-        throw new Error(`Timeout waiting for Helm release ${helmName} on ${clusterLabel} after ${timeoutMs / 1000}s`);
+        const versionSuffix = expectedChartVersion !== undefined ? ` to reach chart version ${expectedChartVersion}` : '';
+        throw new Error(`Timeout waiting for Helm release ${helmName} on ${clusterLabel}${versionSuffix} after ${timeoutMs / 1000}s`);
     }
 }
