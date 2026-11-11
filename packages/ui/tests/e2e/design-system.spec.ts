@@ -33,7 +33,10 @@ test('theme menu supports keyboard selection, persistence and returning to the s
     await expect(page.locator('html')).not.toHaveClass('dark');
     await persisted.emulateMedia({ colorScheme: 'dark' });
     await expect(persisted.locator('html')).toHaveClass('dark');
-    await persisted.screenshot({ path: `${SCREENSHOTS_DIR}/login-dark.png`, fullPage: true });
+    // The theme menu fades out after selection; capture only once it is gone so the
+    // screenshot doesn't depend on how far the transition got.
+    await expect(persisted.getByRole('menu')).toHaveCount(0);
+    await persisted.screenshot({ path: `${SCREENSHOTS_DIR}/login-dark.png`, fullPage: true, animations: 'disabled' });
     await persisted.close();
 });
 
