@@ -35,7 +35,8 @@
     },
     "resolutions": {
         "@zyno-io/dag-ui/typescript": "6.0.3",
-        "js-yaml@npm:4.2.0": "4.3.2"
+        "js-yaml@npm:4.2.0": "4.3.2",
+        "vitepress/vite": "6.4.5"
     },
     "packageManager": "yarn@4.18.1"
 }
