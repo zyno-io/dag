@@ -711,6 +711,9 @@ dd {
 }
 
 .table-card {
+    // Contain absolutely positioned descendants (e.g. .sr-only header labels) in the scroller;
+    // otherwise they escape overflow-x and widen the whole page on narrow screens.
+    position: relative;
     overflow-x: auto;
     background: var(--surface);
     border: 1px solid var(--border);
