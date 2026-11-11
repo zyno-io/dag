@@ -36,6 +36,10 @@ COPY packages/cli/package.json packages/cli/
 COPY packages/server/package.json packages/server/
 COPY packages/ui/package.json packages/ui/
 
+# Workspace postinstalls run tsf-install (TypeScript compiler setup). That is dev-only, and the
+# binary isn't installed for workspaces that only devDepend on ts-server-foundation, so drop the
+# hooks before the production-only install; the runtime image never compiles TypeScript.
+RUN node -e "const fs = require('fs'); for (const ws of ['shared', 'server']) { const file = 'packages/' + ws + '/package.json'; const pkg = JSON.parse(fs.readFileSync(file, 'utf8')); delete pkg.scripts.postinstall; fs.writeFileSync(file, JSON.stringify(pkg, null, 4) + '\n'); }"
 RUN yarn workspaces focus @zyno-io/dag-cli --production
 
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
