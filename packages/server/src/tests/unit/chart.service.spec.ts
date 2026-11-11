@@ -1,8 +1,8 @@
-import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 import * as os from 'node:os';
+import * as path from 'node:path';
+import { describe, it, beforeEach, afterEach } from 'node:test';
 import * as zlib from 'node:zlib';
 import * as tar from 'tar';
 
@@ -167,5 +167,16 @@ describe('ChartService', () => {
 
         assert.ok(!fs.existsSync(path.join(destPath, 'old-file.txt')));
         assert.ok(fs.existsSync(path.join(destPath, 'Chart.yaml')));
+    });
+
+    it('reports whether updateChartVersion stamped the version', async () => {
+        fs.writeFileSync(path.join(tempDir, 'Chart.yaml'), 'apiVersion: v2\nname: my-chart\nversion: 0.1.0\n');
+        assert.equal(await service.updateChartVersion(tempDir, '1.2.3'), true);
+        assert.match(fs.readFileSync(path.join(tempDir, 'Chart.yaml'), 'utf-8'), /^version: 1\.2\.3$/m);
+
+        fs.writeFileSync(path.join(tempDir, 'Chart.yaml'), 'apiVersion: v2\nname: my-chart\n');
+        assert.equal(await service.updateChartVersion(tempDir, '1.2.3'), false);
+
+        assert.equal(await service.updateChartVersion(path.join(tempDir, 'missing'), '1.2.3'), false);
     });
 });

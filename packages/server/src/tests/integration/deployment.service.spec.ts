@@ -110,9 +110,9 @@ describe('DeploymentService multi-cluster orchestration', () => {
                 {
                     withRepoLock: async (_iac: IacEntity, _branch: string | null, work: (localPath: string) => Promise<string>) => work('/tmp/iac'),
                     extractChart: async () => {},
-                    commitAndPush: async () => 'deadbeefcafefeed'
+                    commitAndPush: async () => ({ commitSha: 'deadbeefcafefeed', changed: true })
                 } as any,
-                { updateChartVersion: async () => {} } as any,
+                { updateChartVersion: async () => true } as any,
                 {
                     capturePreDeployState: async () => null,
                     watchDeployment: async (cluster: ClusterEntity, target: DeploymentTargetEntity) => {
@@ -145,4 +145,88 @@ describe('DeploymentService multi-cluster orchestration', () => {
             ClusterEntity.query = originalClusterQuery;
         }
     });
+
+    for (const versionStamped of [true, false]) {
+        it(`treats an identical chart as pushed and verifies targets ${versionStamped ? 'against the chart version' : 'for readiness only when no version was stamped'}`, async () => {
+            const deployment = {
+                id: '01900000-0000-7000-8000-000000000002',
+                appEnvironmentId: 1,
+                ciJobId: '43',
+                version: '1.0.0',
+                commitSha: null,
+                sourceCommitSha: 'abc',
+                status: 'pending',
+                statusMessage: null,
+                updatedAt: new Date(),
+                save: async () => {}
+            } as unknown as DeploymentEntity;
+            const targets = [
+                {
+                    id: '01900000-0000-7000-8000-000000000201',
+                    deploymentId: deployment.id,
+                    clusterId: 1,
+                    clusterName: 'east',
+                    helmType: 'flux',
+                    helmNamespace: 'default',
+                    helmName: 'service',
+                    monitorTimeoutSecs: 10,
+                    status: 'pending',
+                    statusMessage: null,
+                    completedAt: null,
+                    updatedAt: new Date(),
+                    save: async () => {}
+                }
+            ] as unknown as DeploymentTargetEntity[];
+
+            const originals = [
+                [DeploymentEntity, DeploymentEntity.query],
+                [DeploymentTargetEntity, DeploymentTargetEntity.query],
+                [AppEnvironmentEntity, AppEnvironmentEntity.query],
+                [AppEntity, AppEntity.query],
+                [IacEntity, IacEntity.query],
+                [ClusterEntity, ClusterEntity.query]
+            ] as const;
+            const statuses: string[] = [];
+            const snapshots: unknown[] = [];
+
+            try {
+                DeploymentEntity.query = (() => queryForOne(deployment)) as any;
+                DeploymentTargetEntity.query = (() => queryForMany(targets)) as any;
+                AppEnvironmentEntity.query = (() =>
+                    queryForOne({ appId: 1, iacId: 1, iacPath: 'charts/service', iacBranch: null, branch: 'main', name: 'prod' })) as any;
+                AppEntity.query = (() => queryForOne({ gitProvider: 'gitlab', repoUrl: 'https://gitlab.example.test/org/service' })) as any;
+                IacEntity.query = (() => queryForOne({ repoUrl: 'https://gitlab.example.test/org/iac' })) as any;
+                ClusterEntity.query = (() => queryForMany([{ id: 1, name: 'east', apiUrl: 'https://east.example.test' }])) as any;
+                (deployment as any).save = async () => {
+                    statuses.push(`${deployment.status}: ${deployment.statusMessage}`);
+                };
+
+                const service = new DeploymentService(
+                    {
+                        withRepoLock: async (_iac: IacEntity, _branch: string | null, work: (localPath: string) => Promise<unknown>) =>
+                            work('/tmp/iac'),
+                        extractChart: async () => {},
+                        commitAndPush: async () => ({ commitSha: 'feedfacecafebeef', changed: false })
+                    } as any,
+                    { updateChartVersion: async () => versionStamped } as any,
+                    {
+                        capturePreDeployState: async () => ({ fluxRevision: '1.0.0+abc' }),
+                        watchDeployment: async (_cluster: ClusterEntity, _target: DeploymentTargetEntity, _callbacks: unknown, snapshot: unknown) => {
+                            snapshots.push(snapshot);
+                        }
+                    } as any,
+                    { error: () => {} } as any
+                );
+
+                await service.processDeployment(deployment.id, Buffer.from('chart'), 'abc');
+                assert.equal(deployment.status, 'deployed');
+                assert.equal(deployment.commitSha, 'feedfacecafebeef');
+                assert.ok(statuses.some(s => s.startsWith('pushed: Chart is identical to IAC repo (feedface)')));
+                assert.deepEqual(snapshots, [versionStamped ? { expectedChartVersion: '1.0.0' } : null]);
+                assert.equal(targets[0].status, 'deployed');
+            } finally {
+                for (const [entity, query] of originals) (entity as any).query = query;
+            }
+        });
+    }
 });

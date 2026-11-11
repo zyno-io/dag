@@ -8,6 +8,13 @@ import { IacEntity } from '../entities/iac.entity';
 import { decryptField } from '../helpers/crypto';
 import { ChartService } from './chart.service';
 
+export interface CommitAndPushResult {
+    /** The IaC commit that now holds the chart: the new commit, or HEAD when nothing changed. */
+    commitSha: string;
+    /** False when the chart was already identical to the IaC state and nothing was pushed. */
+    changed: boolean;
+}
+
 export class IacRepoService {
     constructor(
         private config: AppConfig,
@@ -98,14 +105,16 @@ export class IacRepoService {
         await this.chartService.extractTgz(chartTgz, fullPath);
     }
 
-    async commitAndPush(localPath: string, iac: IacEntity, message: string, branch?: string | null): Promise<string> {
+    async commitAndPush(localPath: string, iac: IacEntity, message: string, branch?: string | null): Promise<CommitAndPushResult> {
         const git = await this.createAuthGit(localPath, iac);
         await git.add('-A');
 
-        // Check if there are changes to commit
+        // An identical chart is already deployed to the IaC repo (e.g. a re-run). ensureRepo()
+        // hard-resets to origin, so HEAD is the pushed commit that already holds this chart.
         const status = await git.status();
         if (status.isClean()) {
-            throw new Error('No changes to commit — chart is identical to the current IAC state');
+            const head = (await git.revparse(['HEAD'])).trim();
+            return { commitSha: head, changed: false };
         }
 
         await git.commit(message);
@@ -113,7 +122,7 @@ export class IacRepoService {
         await git.push('origin', targetBranch);
 
         const log = await git.log({ maxCount: 1 });
-        return log.latest!.hash;
+        return { commitSha: log.latest!.hash, changed: true };
     }
 
     async withRepoLock<T>(iac: IacEntity, branch: string | null, fn: (localPath: string) => Promise<T>): Promise<T> {
