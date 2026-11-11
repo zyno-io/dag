@@ -28,14 +28,15 @@
         "format": "oxfmt --write ."
     },
     "devDependencies": {
-        "lefthook": "^2.1.16",
+        "lefthook": "^2.2.2",
         "oxfmt": "^0.71.0",
         "oxlint": "^1.86.0",
         "vitepress": "^1.6.4"
     },
     "resolutions": {
         "@zyno-io/dag-ui/typescript": "6.0.3",
-        "js-yaml@npm:4.2.0": "4.3.2"
+        "js-yaml@npm:4.2.0": "4.3.2",
+        "vitepress/vite": "6.4.5"
     },
     "packageManager": "yarn@4.18.1"
 }

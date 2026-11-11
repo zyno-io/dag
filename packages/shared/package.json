@@ -10,10 +10,10 @@
         "postinstall": "tsf-install"
     },
     "dependencies": {
-        "@zyno-io/ts-reflection": "^26.1029.1716"
+        "@zyno-io/ts-reflection": "^26.1111.100"
     },
     "devDependencies": {
-        "@zyno-io/ts-server-foundation": "26.1029.1716",
+        "@zyno-io/ts-server-foundation": "26.1111.100",
         "ttsc": "0.34.2",
         "typescript": "^7.0.2"
     },

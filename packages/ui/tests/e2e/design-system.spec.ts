@@ -121,6 +121,8 @@ test('dark deployments preserve readable status chips and filter menus on mobile
     await page.getByRole('button', { name: 'Theme', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
     await expect(page.locator('html')).toHaveClass('dark');
+    // The unfiltered table is the widest; it must scroll inside its card, not widen the page.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.locator('.filters label').last().locator('input').click();
     const options = page.locator('.vf-smart-select-options');
     await expect(options).toBeVisible();
