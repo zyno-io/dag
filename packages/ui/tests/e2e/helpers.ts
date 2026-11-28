@@ -80,7 +80,7 @@ export async function mockDeploymentDetailRoutes(page: Page): Promise<void> {
 }
 
 /**
- * The live deployment view opens an EventSource against the events endpoint. Fulfil it with a
+ * The live deployment view opens an EventSource against the events endpoint. Fulfill it with a
  * text/event-stream body of non-terminal status frames so the timeline and "Live" banner render
  * deterministically (the client keeps the stream open on non-terminal statuses).
  */

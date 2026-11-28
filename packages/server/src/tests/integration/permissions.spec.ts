@@ -32,7 +32,7 @@ const ACCESS_BY_GITLAB_USER = new Map<string, ProjectAccessLevel>([
     ['gl-maintainer', 'maintainer']
 ]);
 
-// Per-(user, project-path) overrides, for modelling a user whose access differs across repos —
+// Per-(user, project-path) overrides, for modeling a user whose access differs across repos —
 // e.g. the grafter is only a reporter on the app's repo but a maintainer on their own.
 const ACCESS_BY_USER_AND_PATH = new Map<string, ProjectAccessLevel>([
     ['gl-grafter|org/iac-repo', 'reporter'],
