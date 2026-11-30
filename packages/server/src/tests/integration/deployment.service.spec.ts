@@ -206,7 +206,11 @@ describe('DeploymentService multi-cluster orchestration', () => {
                         withRepoLock: async (_iac: IacEntity, _branch: string | null, work: (localPath: string) => Promise<unknown>) =>
                             work('/tmp/iac'),
                         extractChart: async () => {},
-                        commitAndPush: async () => ({ commitSha: 'feedfacecafebeef', changed: false })
+                        commitAndPush: async (_localPath: string, _iac: IacEntity, _message: string, iacPath: string, branch: string | null) => {
+                            assert.equal(iacPath, 'charts/service');
+                            assert.equal(branch, null);
+                            return { commitSha: 'feedfacecafebeef', changed: false };
+                        }
                     } as any,
                     { updateChartVersion: async () => versionStamped } as any,
                     {

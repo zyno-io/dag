@@ -26,7 +26,7 @@ A deployment can transition to `failed` from any non-terminal status.
 
 ## Re-running a Deployment
 
-Deploying a chart that is identical to what is already in the IaC repository is not an error. DAG skips the commit, reports `pushed` with the current IaC commit, and then verifies each target has converged on the deploy version instead of waiting for a new revision:
+When the submitted chart is identical to the chart in the IaC repository, DAG skips the push and reports `pushed` with the last commit that changed the chart path, if one exists. It then verifies that each target has converged on the deploy version:
 
 - **Flux:** waits for the HelmRelease's `lastAttemptedRevision` to reach the deploy version, then for `Ready=True`.
 - **Plain Helm:** waits for the latest release to be `deployed` with that chart version.

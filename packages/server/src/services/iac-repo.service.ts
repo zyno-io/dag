@@ -8,12 +8,8 @@ import { IacEntity } from '../entities/iac.entity';
 import { decryptField } from '../helpers/crypto';
 import { ChartService } from './chart.service';
 
-export interface CommitAndPushResult {
-    /** The IaC commit that now holds the chart: the new commit, or HEAD when nothing changed. */
-    commitSha: string;
-    /** False when the chart was already identical to the IaC state and nothing was pushed. */
-    changed: boolean;
-}
+/** The commit pushed for this chart, or the commit that last changed it on a no-op. */
+export type CommitAndPushResult = { commitSha: string; changed: true } | { commitSha: string | null; changed: false };
 
 export class IacRepoService {
     constructor(
@@ -105,16 +101,17 @@ export class IacRepoService {
         await this.chartService.extractTgz(chartTgz, fullPath);
     }
 
-    async commitAndPush(localPath: string, iac: IacEntity, message: string, branch?: string | null): Promise<CommitAndPushResult> {
+    async commitAndPush(localPath: string, iac: IacEntity, message: string, iacPath: string, branch?: string | null): Promise<CommitAndPushResult> {
         const git = await this.createAuthGit(localPath, iac);
         await git.add('-A');
 
-        // An identical chart is already deployed to the IaC repo (e.g. a re-run). ensureRepo()
-        // hard-resets to origin, so HEAD is the pushed commit that already holds this chart.
         const status = await git.status();
         if (status.isClean()) {
-            const head = (await git.revparse(['HEAD'])).trim();
-            return { commitSha: head, changed: false };
+            // The branch may have advanced since this chart was pushed. Look up the chart's
+            // revision in the checked-out branch, treating the configured path literally.
+            const chartPath = path.relative(localPath, path.resolve(localPath, iacPath)) || '.';
+            const revision = await git.raw(['--literal-pathspecs', 'log', '-1', '--format=%H', 'HEAD', '--', chartPath]);
+            return { commitSha: revision.trim() || null, changed: false };
         }
 
         await git.commit(message);

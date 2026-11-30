@@ -81,7 +81,7 @@ describe('IacRepoService', () => {
         fs.mkdirSync(path.join(localPath, 'charts', 'my-app'), { recursive: true });
         fs.writeFileSync(path.join(localPath, 'charts', 'my-app', 'Chart.yaml'), 'apiVersion: v2');
 
-        const { commitSha: sha, changed } = await service.commitAndPush(localPath, mockIac, 'test: add chart');
+        const { commitSha: sha, changed } = await service.commitAndPush(localPath, mockIac, 'test: add chart', 'charts/my-app');
         assert.equal(changed, true);
         assert.ok(sha);
         assert.ok(sha.length > 6);
@@ -114,19 +114,47 @@ describe('IacRepoService', () => {
         assert.ok(!config.includes(basicAuth));
     });
 
-    it('treats an identical chart as success without pushing a new commit', async () => {
-        let localPath = await service.ensureRepo(mockIac);
-        fs.mkdirSync(path.join(localPath, 'charts', 'my-app'), { recursive: true });
-        fs.writeFileSync(path.join(localPath, 'charts', 'my-app', 'Chart.yaml'), 'apiVersion: v2');
-        const first = await service.commitAndPush(localPath, mockIac, 'test: add chart');
+    it('reuses the original chart commit on an identical retry after the IaC branch advances', async () => {
+        const branch = 'production';
+        const otherGit = simpleGit(path.join(tempDir, 'init-clone'));
+        await otherGit.checkoutLocalBranch(branch);
+        await otherGit.push('origin', branch);
 
-        // Re-run: fresh fetch/reset, then write the same chart content again.
-        localPath = await service.ensureRepo(mockIac);
-        fs.writeFileSync(path.join(localPath, 'charts', 'my-app', 'Chart.yaml'), 'apiVersion: v2');
-        const second = await service.commitAndPush(localPath, mockIac, 'test: re-deploy chart');
+        const localPath = await service.ensureRepo(mockIac, branch);
+        const localGit = simpleGit(localPath);
+        await localGit.addConfig('user.name', 'DAG tests');
+        await localGit.addConfig('user.email', 'dag-tests@example.invalid');
+        await localGit.addConfig('commit.gpgsign', 'false');
 
-        assert.deepEqual(second, { commitSha: first.commitSha, changed: false });
-        const remoteHead = (await simpleGit(bareRepoPath).revparse(['main'])).trim();
-        assert.equal(remoteHead, first.commitSha);
+        const chartPath = 'charts/my-[app]';
+        const chartDir = path.join(localPath, chartPath);
+        fs.mkdirSync(chartDir, { recursive: true });
+        fs.writeFileSync(path.join(chartDir, 'Chart.yaml'), 'apiVersion: v2');
+        const first = await service.commitAndPush(localPath, mockIac, 'test: add chart', chartPath, branch);
+        assert.equal(first.changed, true);
+
+        await otherGit.pull('origin', branch, ['--ff-only']);
+        const otherChartDir = path.join(tempDir, 'init-clone', 'charts', 'my-a');
+        fs.mkdirSync(otherChartDir, { recursive: true });
+        fs.writeFileSync(path.join(otherChartDir, 'Chart.yaml'), 'apiVersion: v2');
+        await otherGit.add('.');
+        await otherGit.commit('test: add another chart');
+        await otherGit.push('origin', branch);
+        const advancedHead = await otherGit.revparse(['HEAD']);
+        assert.notEqual(advancedHead, first.commitSha);
+
+        const retryPath = await service.ensureRepo(mockIac, branch);
+        fs.writeFileSync(path.join(retryPath, chartPath, 'Chart.yaml'), 'apiVersion: v2');
+        const retry = await service.commitAndPush(retryPath, mockIac, 'test: re-deploy chart', chartPath, branch);
+
+        assert.deepEqual(retry, { commitSha: first.commitSha, changed: false });
+        const remoteHead = await simpleGit(bareRepoPath).revparse([branch]);
+        assert.equal(remoteHead, advancedHead);
+    });
+
+    it('leaves the commit SHA empty when an unchanged chart path has no history', async () => {
+        const localPath = await service.ensureRepo(mockIac);
+        const result = await service.commitAndPush(localPath, mockIac, 'test: re-deploy chart', 'charts/missing');
+        assert.deepEqual(result, { commitSha: null, changed: false });
     });
 });
