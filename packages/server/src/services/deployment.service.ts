@@ -111,12 +111,13 @@ export class DeploymentService {
                     localPath,
                     iac,
                     `[${app.repoUrl.split('/').pop()}] deploy ${deployment.version}\n\nRepo: ${app.repoUrl}\nBranch: ${appEnvironment.branch}\nEnvironment: ${appEnvironment.name}\nCommit: ${ciCommitSha}\nJob: ${buildJobUrl(app.gitProvider, app.repoUrl, deployment.ciJobId)}\nIaC Target: ${appEnvironment.iacPath}`,
+                    appEnvironment.iacPath,
                     appEnvironment.iacBranch
                 );
             });
 
             deployment.commitSha = commitSha;
-            commitUrl = buildCommitUrl(iac.repoUrl, commitSha);
+            commitUrl = commitSha ? buildCommitUrl(iac.repoUrl, commitSha) : undefined;
             if (changed) {
                 await this.updateStatus(deployment, 'pushed', `Chart pushed to IAC repo (${commitSha.substring(0, 8)})`, commitUrl);
             } else {
@@ -124,12 +125,8 @@ export class DeploymentService {
                 // each target has converged on this chart version, which keeps re-runs idempotent.
                 // Without a stamped version we cannot know what the cluster should report, so fall
                 // back to a readiness-only check.
-                await this.updateStatus(
-                    deployment,
-                    'pushed',
-                    `Chart is identical to IAC repo (${commitSha.substring(0, 8)}); verifying cluster state`,
-                    commitUrl
-                );
+                const revision = commitSha ? ` (${commitSha.substring(0, 8)})` : '';
+                await this.updateStatus(deployment, 'pushed', `Chart is identical to IAC repo${revision}; verifying cluster state`, commitUrl);
                 for (const target of targets) {
                     snapshotsByTargetId.set(target.id, versionStamped ? { expectedChartVersion: deployment.version } : null);
                 }
